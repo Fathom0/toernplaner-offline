@@ -24,64 +24,98 @@ Es wird nichts installiert und kein Build-Schritt benötigt. Die Bibliothek [Lea
 | Satellit | Esri World Imagery | ✅ |
 | Standard | OpenStreetMap | ❌ nur Cache beim Ansehen (OSM-Nutzungsrichtlinie) |
 | Seezeichen (Overlay) | OpenSeaMap | ✅ |
+| Wassertiefe (Overlay, Europa) | EMODnet Bathymetry | ✅ |
 | Ortsnamen (Overlay) | Esri World Boundaries and Places | ✅ |
+| Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen | OpenStreetMap (Overpass) | ✅ |
+| Windpfeile mit Zeitregler | Open-Meteo | ✅ (Vorhersage zwischengespeichert) |
 
-Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten.
-
-### Offline-Karten
-- Tab **„Offline-Karten“**: Ebenen, Gebiet und Zoomstufen wählen → *Herunterladen*.
-- Gebiet: **Korridor entlang der Route** (Breite in sm), **aktueller Kartenausschnitt** oder **selbst gezogenes Rechteck**.
-- Vorab-Schätzung von Kachelanzahl und Größe, Fortschrittsanzeige, Abbrechen, bereits vorhandene Kacheln werden übersprungen (max. 60 000 Kacheln pro Download).
-- Ohne Verbindung werden gespeicherte Kacheln angezeigt; fehlt eine Zoomstufe, wird die nächstgröbere hochskaliert.
-- Optional: angesehene Karten automatisch speichern, **Offline-Modus** (nur Cache, keine Netzanfragen – spart Datenvolumen an Bord).
-- Speicherübersicht pro Ebene, Löschen, „dauerhafte Speicherung“ anfordern.
+Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwerkzeug** (Lineal) für Distanz und Peilung.
 
 ### Törn- und Routenplanung
-- Mehrere Törns anlegen, umbenennen, duplizieren, löschen.
+- Mehrere Törns anlegen, duplizieren, löschen; **Rückgängig/Wiederholen** mit ⌘/Strg+Z.
 - **Route planen**: Klick setzt Wegpunkt, Ziehen verschiebt, Klick auf eine Teilstrecke fügt einen Punkt ein, `Entf` löscht den letzten Punkt, `Esc` beendet den Modus.
-- **Etappenziele (⚓)** markieren Übernachtungen → automatische Aufteilung in Tagesetappen, optional zusätzliche Liegetage.
-- Pro Schlag: Distanz (sm), rechtweisender Kurs, Dauer. Pro Etappe: Datum, Abfahrt, ETA – berechnet aus Abfahrtszeit, täglicher Startzeit und Ø-Fahrt über Grund.
-- Route umkehren, Wegpunkte umsortieren, Notizen pro Wegpunkt und Törn.
+- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser).
+- **Etappenziele (⚓)** = Übernachtungen → Tagesetappen, optional Liegetage. **Pausen (☕)** verlängern eine Etappe, ohne sie zu beenden.
+- Pro Etappe: eigene Ø-Fahrt, Motorfahrt, Liegegebühr, **Ausweichhäfen**.
+- Pro Schlag: Distanz (sm), rechtweisender Kurs, Dauer, **Wind** (Richtung/Stärke), **Strom** (mitlaufend/gegenan) und **Am-Wind-Warnung**.
+- **Tageslicht-Check**: Warnung bei Abfahrt vor Sonnenaufgang oder Ankunft nach Sonnenuntergang.
+- **Gezeiten**: Wasserstandskurve mit Hoch-/Niedrigwasser für Abfahrt und Ziel jeder Etappe (Modelldaten, keine amtlichen Tafeln).
+
+### Häfen, Ankerplätze & Schleusen
+- Erscheinen ab Zoomstufe 9 auf der Karte. Klick → **„Zur Route“** oder **„Infos“**.
+- Infos: Bilder (Wikimedia Commons/Wikidata), Beschreibung (Wikipedia/OSM), **Kosten** (soweit in OSM erfasst), Ausstattung (Strom, Wasser, Duschen, Tankstelle …), Kontakt, UKW-Kanal; bei **Schleusen** Kammerabmessungen, max. Tiefgang/Durchfahrtshöhe, Betriebszeiten.
+- Daten werden lokal gespeichert und **wöchentlich automatisch aktualisiert** (manuell über „Aktualisieren“).
+- Eigene Notizen, **Bewertung und Fotos** zu jedem Ort.
 
 ### Eigene Orte
-- Häfen/Marinas, Ankerplätze, Bojenfelder, Tankstellen, Sonstiges – mit UKW-Kanal, Telefon, Wassertiefe, Notizen.
-- Im Routenmodus übernimmt ein Klick auf einen Ort ihn als Etappenziel; Änderungen am Ort werden in verknüpfte Wegpunkte übernommen.
-- GPX-Import (Wegpunkte) und GPX-Export.
+- Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen, Sonstiges – mit UKW, Telefon, Tiefe, Preis, Notizen, Bewertung und Fotos.
+- GPX-Import/-Export.
+
+### Planung
+- **Kosten**: Liegegebühren je Etappenziel, weitere Ausgaben nach Kategorie, Summe und **Betrag pro Person**, Dieselschätzung für Motoretappen.
+- **Checklisten** mit Vorlagen (Charterübernahme, Sicherheitseinweisung, Proviant, Vor dem Ablegen) oder eigene Listen.
+
+### Logbuch
+- **GPS-Track aufzeichnen** (Bildschirm bleibt nach Möglichkeit an), Einträge mit Zeit und Position.
+- **Soll/Ist-Vergleich** pro Tag, Track-GPX-Export und -Import.
+
+### Offline
+- Tab **„Offline“**: Gebiet (**Korridor entlang der Route**, Kartenausschnitt oder Rechteck) und Daten wählen: Karten (Zoombereich), **Routing-Daten**, **Häfen/Schleusen** (optional mit Details & Bildern), **Wind/Strom/Gezeiten**.
+- Ohne Verbindung werden gespeicherte Daten genutzt; fehlende Kartenzoomstufen werden hochskaliert.
+- **Offline-Modus** (keine Netzanfragen), Speicherübersicht, Löschen pro Datenart.
 
 ### Suche
-- Offline: eigene Orte, Wegpunkte aller Törns, Koordinaten in vielen Schreibweisen (`43°30,5' N 16°26,1' E`, `N 43 30.5 E 16 26.1`, `43.508 16.435`, `43,508 16,435`).
+- Offline: eigene Orte, gespeicherte Häfen/Schleusen, Wegpunkte, Koordinaten (`43°30,5' N 16°26,1' E`, `N 43 30.5 E 16 26.1`, `43.508 16.435` …).
 - Online: Ortsnamen über OpenStreetMap Nominatim.
 
 ### Export & Sicherung
-- **GPX** (Route + Etappenziele als Wegpunkte) für Plotter, OpenCPN, Navionics & Co.
-- **GPX-Import** von Routen, Tracks (automatisch ausgedünnt) und Wegpunkten.
-- **Druckansicht** mit Etappen, Schlägen, Kursen und Wegpunktliste.
-- **JSON-Sicherung** aller Törns und Orte (Import führt zusammen).
+- **GPX** (Route inkl. Umfahrungspunkte + Etappenziele), **GPX-Import** (Routen, Tracks, Wegpunkte).
+- **Druckansicht mit Kartenbildern** (Übersicht + je Etappe), Schlägen, Kursen, Wind, Wegpunktliste.
+- **JSON-Sicherung** (optional inkl. Fotos).
 
-### GPS
-Eigene Position (Browser-Geolocation) mit Genauigkeitskreis und Fahrt über Grund.
+### Bedienung
+- Deutsch/Englisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
+- GPS-Position mit Fahrt über Grund.
 
 ## Projektstruktur
 
 ```
-index.html                  App-Gerüst und Toolbar
-app.css                     Styles
-app.js                      Gesamte App-Logik (Karte, Kachel-Cache, Planung, Export)
-lib/leaflet.js|css          Leaflet 1.9.4 (BSD-2-Clause, siehe lib/LEAFLET-LICENSE.txt)
-Törnplaner starten.command  Optionaler Start über lokalen Webserver (macOS)
-CHANGELOG.md                Änderungshistorie
-IDEEN.md                    Ideenliste für künftige Features
+index.html                  App-Gerüst, Toolbar, Panels
+css/app.css                 Grundlayout, Themes
+css/osm.css, weather.css    Styles der Module
+js/core.js                  Namespace TP, Helfer, Übersetzung, IndexedDB, Netz-Cache
+js/nav.js                   Navigationsmathe (Loxodrome, Koordinaten, Sonnenzeiten)
+js/state.js                 Datenmodell, Migration, Etappenberechnung, Undo/Redo
+js/tiles.js                 Rasterkacheln, Offline-Cache, Gebiets-Download, Kartenbild für Druck
+js/mvt.js, js/routing.js    Vektorkachel-Decoder, Wasser-Routing (Land-Umfahrung)
+js/osm.js                   Häfen/Ankerplätze/Schleusen aus OSM, Details, Bilder
+js/weather.js               Wind, Strom, Gezeiten, Windlayer mit Zeitregler
+js/app.js                   Karte, Ebenen, Modi, Dialoge, Suche, GPS, Start
+js/ui-trip.js               Törn-Tab, Route, Etappen, Druck, GPX
+js/ui-plan.js               Kosten & Checklisten
+js/ui-log.js                Logbuch
+js/ui-places.js             Eigene Orte, Info-Ansicht, Fotos & Bewertungen
+js/ui-data.js               Törn-Liste, Import/Export, Offline-Downloads
+tests/index.html            Browser-Tests (?online=1 inkl. Netztests)
+lib/                        Leaflet 1.9.4 (BSD-2-Clause)
 ```
 
+### Tests
+`tests/index.html` im Browser öffnen (am besten über `Törnplaner starten.command` bzw. einen lokalen Webserver). Mit `?online=1` laufen zusätzlich Tests gegen die echten Datendienste, mit `?filter=routing` nur ein Teil.
+
 ### Technische Notizen
-- Kartenkacheln werden per `fetch` (CORS) geladen und als Blob in IndexedDB (Store `tiles`, Schlüssel `quelle/z/x/y`) gespeichert; Törns, Orte und Einstellungen im Store `kv`.
-- Eigene `L.GridLayer`-Klasse: erst Cache, dann Netz, dann hochskalierte Eltern-Kachel.
+- Klassische Skripte ohne Build-Schritt, alles am globalen Objekt `TP`; daher auch per `file://` lauffähig.
+- IndexedDB-Stores: `tiles` (Rasterkacheln), `kv` (Törns, Orte, Einstellungen, Schema-Version), `vt` (Wasser-Vektorkacheln), `osm`, `wx`, `media` (Fotos, Ortsbilder).
 - Distanzen/Kurse als Loxodrome (Erdradius 3440,065 sm).
 
 ## Datenquellen & Lizenzen
 - Satellitenbilder: © Esri, Maxar, Earthstar Geographics – Nutzung gemäß Esri-Bedingungen, Attribution wird in der Karte angezeigt.
 - Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Bitte die [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) beachten.
 - Seezeichen: © OpenSeaMap (CC BY-SA).
+- Wasserflächen fürs Routing: © OpenStreetMap-Mitwirkende über [OpenFreeMap](https://openfreemap.org) (OpenMapTiles-Schema).
+- Häfen/Schleusen: © OpenStreetMap-Mitwirkende (ODbL) über die Overpass API; Bilder: Wikimedia Commons (Lizenz/Autor werden je Bild angezeigt); Beschreibungen: Wikipedia (CC BY-SA).
+- Wetter, Strömung, Gezeiten: [Open-Meteo](https://open-meteo.com) (CC BY 4.0) – Modelldaten, keine amtlichen Gezeitentafeln.
+- Wassertiefe: © EMODnet Bathymetry Consortium.
 - Leaflet: BSD-2-Clause.
 
 Bitte Downloads auf das tatsächlich benötigte Revier beschränken, um die freien Kartendienste nicht zu überlasten.

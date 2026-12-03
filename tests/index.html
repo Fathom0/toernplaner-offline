@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Tests …</title>
+<style>body{font-family:system-ui,sans-serif;margin:20px}li{font-family:ui-monospace,monospace;font-size:13px;padding:2px 0}.pass{color:#1b7f3b}.fail{color:#c62828;font-weight:600}#sum{font-size:20px;font-weight:700}</style>
+</head><body>
+<h1>Törnplaner – Tests</h1>
+<p>Optional: <code>?filter=routing</code> · <code>?online=1</code> führt auch Tests mit Netzzugriff aus.</p>
+<div id="sum">läuft …</div><ul id="out"></ul>
+<script src="../lib/leaflet.js"></script>
+<script src="harness.js"></script>
+<script src="../js/core.js"></script>
+<script src="../js/nav.js"></script>
+<script src="../js/mvt.js"></script>
+<script src="../js/routing.js"></script>
+<script src="../js/osm.js"></script>
+<script src="../js/weather.js"></script>
+<script src="../js/state.js"></script>
+<script src="test-nav.js"></script>
+<script src="test-core.js"></script>
+<script src="test-state.js"></script>
+<script src="test-routing.js"></script>
+<script src="test-osm.js"></script>
+<script src="test-weather.js"></script>
+<script>
+  window.addEventListener('load', async () => {
+    const q = new URLSearchParams(location.search); window.TEST_ONLINE = q.get('online') === '1';
+    try { await TP.db.open(); } catch (e) { console.warn(e); }
+    TEST.run(q.get('filter'));
+  });
+</script>
+</body></html>

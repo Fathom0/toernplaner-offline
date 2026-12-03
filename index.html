@@ -1,81 +1,119 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Törnplaner Offline</title>
 <link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/osm.css">
+<link rel="stylesheet" href="css/weather.css">
 </head>
 <body>
 <div id="app">
-  <!-- Sidebar -->
   <aside id="sidebar" class="open">
     <header class="sb-head">
-      <div class="brand"><svg viewBox="0 0 24 24" class="ic"><path d="M11 2 4 17h7zm2 3v12h7zM2 19h20l-2 3H4z"/></svg> Törnplaner <span class="tag">offline</span></div>
-      <button class="icon-btn" id="sbClose" title="Seitenleiste schließen"><svg viewBox="0 0 24 24" class="ic"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+      <div class="brand"><svg viewBox="0 0 24 24" class="ic"><path d="M11 2 4 17h7zm2 3v12h7zM2 19h20l-2 3H4z"/></svg> <span data-i18n="app.title">Törnplaner</span> <span class="tag">offline</span></div>
+      <div class="row">
+        <button class="icon-btn" id="btnUndo" data-i18n-title="act.undo"><svg viewBox="0 0 24 24" class="ic"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button>
+        <button class="icon-btn" id="btnRedo" data-i18n-title="act.redo"><svg viewBox="0 0 24 24" class="ic"><path d="M18.4 10.6A10.5 10.5 0 0 0 1.5 15.2l2.4.8A8 8 0 0 1 16.6 12.4L13 16h9V7z"/></svg></button>
+        <button class="icon-btn" id="sbClose" data-i18n-title="act.closeSidebar"><svg viewBox="0 0 24 24" class="ic"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+      </div>
     </header>
     <nav class="tabs">
-      <button data-tab="trip" class="active">Törn</button>
-      <button data-tab="trips">Meine Törns</button>
-      <button data-tab="pois">Orte</button>
-      <button data-tab="offline">Offline-Karten</button>
+      <button data-tab="trip" class="active" data-i18n="tab.trip">Törn</button>
+      <button data-tab="plan" data-i18n="tab.plan">Planung</button>
+      <button data-tab="log" data-i18n="tab.log">Logbuch</button>
+      <button data-tab="pois" data-i18n="tab.places">Orte</button>
+      <button data-tab="trips" data-i18n="tab.trips">Törns</button>
+      <button data-tab="offline" data-i18n="tab.offline">Offline</button>
     </nav>
     <section class="tab-body" id="tab-trip"></section>
-    <section class="tab-body" id="tab-trips" hidden></section>
+    <section class="tab-body" id="tab-plan" hidden></section>
+    <section class="tab-body" id="tab-log" hidden></section>
     <section class="tab-body" id="tab-pois" hidden></section>
+    <section class="tab-body" id="tab-trips" hidden></section>
     <section class="tab-body" id="tab-offline" hidden></section>
+    <section class="tab-body" id="tab-info" hidden></section>
   </aside>
-  <button id="sbOpen" class="fab-left" title="Seitenleiste öffnen"><svg viewBox="0 0 24 24" class="ic"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
+  <button id="sbOpen" class="fab-left" data-i18n-title="act.openSidebar"><svg viewBox="0 0 24 24" class="ic"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
 
-  <!-- Map -->
   <main id="mapWrap">
     <div id="map"></div>
 
     <div id="searchBox" hidden>
-      <input id="searchInput" type="search" placeholder="Ort, Törn-Wegpunkt oder Koordinate (z. B. 43°30,5' N 16°26,1' E)" autocomplete="off">
+      <input id="searchInput" type="search" data-i18n-ph="search.ph" autocomplete="off">
       <div id="searchResults"></div>
     </div>
 
     <div id="modeBanner" hidden></div>
+    <div id="busyBanner" hidden><span class="spinner"></span><span id="busyText"></span><button class="btn sm" id="busyCancel" data-i18n="act.cancel">Abbrechen</button></div>
 
     <div id="toolbar">
-      <button data-act="search" title="Suche"><svg viewBox="0 0 24 24" class="ic"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
-      <button data-act="trips" title="Meine Törns"><svg viewBox="0 0 24 24" class="ic"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg></button>
-      <button data-act="route" title="Route planen: Klick in die Karte setzt Wegpunkte"><svg viewBox="0 0 24 24" class="ic"><path d="M20 1v3h3v2h-3v3h-2V6h-3V4h3V1zm-8 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-9c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12v-.3h-2V11c0 2.6-2.6 6.3-5 8.9C9.6 17.3 7 13.6 7 11c0-2.8 2.2-5 5-5 .3 0 .7 0 1 .1V4.1A7 7 0 0 0 12 4z"/></svg></button>
-      <button data-act="poi" title="Eigenen Ort (Hafen, Ankerplatz …) anlegen"><svg viewBox="0 0 24 24" class="ic"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></button>
-      <button data-act="layers" title="Kartenebenen"><svg viewBox="0 0 24 24" class="ic"><path d="m12 16.5-7.4-5.7L3 12l9 7 9-7-1.6-1.3zm0-2.5 7.4-5.7L21 7l-9-7-9 7 1.6 1.3z" transform="translate(0 2)"/></svg></button>
-      <button data-act="locate" title="Eigene Position (GPS)"><svg viewBox="0 0 24 24" class="ic"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
-      <button data-act="offline" title="Gebiet für Offline-Nutzung herunterladen"><svg viewBox="0 0 24 24" class="ic"><path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/></svg></button>
-      <button data-act="help" title="Hilfe"><svg viewBox="0 0 24 24" class="ic"><path d="M11 18h2v-2h-2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.8-3 5h2c0-2.3 3-2.5 3-5a4 4 0 0 0-4-4z"/></svg></button>
+      <button data-act="search" data-i18n-title="tb.search"><svg viewBox="0 0 24 24" class="ic"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+      <button data-act="route" data-i18n-title="tb.route"><svg viewBox="0 0 24 24" class="ic"><path d="M20 1v3h3v2h-3v3h-2V6h-3V4h3V1zm-8 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0-9c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12v-.3h-2V11c0 2.6-2.6 6.3-5 8.9C9.6 17.3 7 13.6 7 11c0-2.8 2.2-5 5-5 .3 0 .7 0 1 .1V4.1A7 7 0 0 0 12 4z"/></svg></button>
+      <button data-act="measure" data-i18n-title="tb.measure"><svg viewBox="0 0 24 24" class="ic"><path d="M2.3 16.6 16.6 2.3l5.1 5.1L7.4 21.7zm3 0 2.1 2.1 1.4-1.4-1.4-1.4 1-1 1.4 1.4 1.4-1.4-1.4-1.4 1-1 2.1 2.1 1.4-1.4-2.1-2.1 1-1 1.4 1.4 1.4-1.4-1.4-1.4 1-1 1.4 1.4 1.4-1.4-1.4-1.4 1-1 2.1 2.1 1.4-1.4-2.1-2.1z"/></svg></button>
+      <button data-act="poi" data-i18n-title="tb.poi"><svg viewBox="0 0 24 24" class="ic"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></button>
+      <button data-act="layers" data-i18n-title="tb.layers"><svg viewBox="0 0 24 24" class="ic"><path d="m12 18.5-7.4-5.7L3 14l9 7 9-7-1.6-1.3zm0-2.5 7.4-5.7L21 9l-9-7-9 7 1.6 1.3z"/></svg></button>
+      <button data-act="wind" data-i18n-title="tb.wind"><svg viewBox="0 0 24 24" class="ic"><path d="M4 10h11a3 3 0 1 0-3-3h2a1 1 0 1 1 1 1H4zm0 4h14a2 2 0 1 1-2 2h-2a4 4 0 1 0 4-4H4zm0-2h7v1H4z"/></svg></button>
+      <button data-act="locate" data-i18n-title="tb.locate"><svg viewBox="0 0 24 24" class="ic"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
+      <button data-act="settings" data-i18n-title="tb.settings"><svg viewBox="0 0 24 24" class="ic"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+      <button data-act="help" data-i18n-title="tb.help"><svg viewBox="0 0 24 24" class="ic"><path d="M11 18h2v-2h-2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.8-3 5h2c0-2.3 3-2.5 3-5a4 4 0 0 0-4-4z"/></svg></button>
     </div>
 
     <div id="layersPanel" class="popover" hidden>
-      <div class="pop-head">Kartenebenen <button class="icon-btn" data-close>✕</button></div>
+      <div class="pop-head"><span data-i18n="tb.layers">Kartenebenen</span> <button class="icon-btn" data-close>✕</button></div>
       <div class="base-choice">
-        <label class="base-opt"><input type="radio" name="base" value="sat"><span class="thumb thumb-sat"></span><span><b>Satellit</b><small>Esri World Imagery</small></span></label>
-        <label class="base-opt"><input type="radio" name="base" value="osm"><span class="thumb thumb-osm"></span><span><b>Standard</b><small>OpenStreetMap</small></span></label>
+        <label class="base-opt"><input type="radio" name="base" value="sat"><span class="thumb thumb-sat"></span><span><b data-i18n="src.sat">Satellit</b><small>Esri World Imagery</small></span></label>
+        <label class="base-opt"><input type="radio" name="base" value="osm"><span class="thumb thumb-osm"></span><span><b data-i18n="layer.std">Standard</b><small>OpenStreetMap</small></span></label>
       </div>
-      <label class="switch"><input type="checkbox" id="ovSea"><span></span> Seekarte (OpenSeaMap Seezeichen)</label>
-      <label class="switch"><input type="checkbox" id="ovLabels"><span></span> Ortsnamen auf Satellitenbild</label>
-      <label class="switch"><input type="checkbox" id="ovPois"><span></span> Eigene Orte anzeigen</label>
+      <label class="switch"><input type="checkbox" id="ovSea"><span></span> <i data-i18n="layer.sea">Seekarte (Seezeichen)</i></label>
+      <label class="switch"><input type="checkbox" id="ovDepth"><span></span> <i data-i18n="src.depth">Wassertiefe</i></label>
+      <label class="switch"><input type="checkbox" id="ovLabels"><span></span> <i data-i18n="layer.labels">Ortsnamen</i></label>
+      <label class="switch"><input type="checkbox" id="ovOsm"><span></span> <i data-i18n="layer.osm">Häfen, Ankerplätze, Schleusen (OSM)</i></label>
+      <label class="switch"><input type="checkbox" id="ovPois"><span></span> <i data-i18n="layer.pois">Eigene Orte</i></label>
+      <label class="switch"><input type="checkbox" id="ovWind"><span></span> <i data-i18n="layer.wind">Windvorhersage</i></label>
       <hr>
-      <label class="switch"><input type="checkbox" id="optOffline"><span></span> Offline-Modus (nur gespeicherte Karten)</label>
-      <label class="switch"><input type="checkbox" id="optAutoCache"><span></span> Angesehene Karten automatisch speichern</label>
+      <label class="switch"><input type="checkbox" id="optOffline"><span></span> <i data-i18n="opt.offline">Offline-Modus</i></label>
+      <label class="switch"><input type="checkbox" id="optAutoCache"><span></span> <i data-i18n="opt.autocache">Angesehene Karten speichern</i></label>
+    </div>
+
+    <div id="settingsPanel" class="popover" hidden>
+      <div class="pop-head"><span data-i18n="tb.settings">Einstellungen</span> <button class="icon-btn" data-close>✕</button></div>
+      <label class="fld"><span data-i18n="set.lang">Sprache</span><select id="setLang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+      <label class="fld" style="margin-top:8px"><span data-i18n="set.theme">Darstellung</span><select id="setTheme"><option value="light" data-i18n="set.theme.light">Hell</option><option value="dark" data-i18n="set.theme.dark">Dunkel</option><option value="night" data-i18n="set.theme.night">Nachtmodus (rot)</option></select></label>
+      <label class="switch" style="margin-top:8px"><input type="checkbox" id="setAutoRoute"><span></span> <i data-i18n="set.autoroute">Land automatisch umfahren</i></label>
+      <label class="fld"><span data-i18n="set.upwind">Am-Wind-Warnung unter (° zum Wind)</span><input type="number" id="setUpwind" min="20" max="90" step="5"></label>
     </div>
 
     <div id="statusBar">
       <span id="netState" class="pill"></span>
       <span id="cursorPos"></span>
+      <span id="recState" class="pill rec" hidden></span>
+      <span id="osmState" class="pill"></span>
     </div>
   </main>
 </div>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="lightbox" hidden><img alt=""><button class="icon-btn" data-close>✕</button></div>
 <div id="toast" hidden></div>
 <input type="file" id="fileInput" hidden>
 
 <script src="lib/leaflet.js"></script>
-<script src="app.js"></script>
+<script src="js/core.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/state.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/mvt.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/osm.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ui-trip.js"></script>
+<script src="js/ui-plan.js"></script>
+<script src="js/ui-log.js"></script>
+<script src="js/ui-places.js"></script>
+<script src="js/ui-data.js"></script>
 </body>
 </html>
