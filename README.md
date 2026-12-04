@@ -49,7 +49,7 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 - **nicht schiffbare Wasserstraßen** bzw. zu wenig Tiefgang/Breite/Länge laut OSM,
 - **Schleusen** – Durchfahrt und Wartezeit laut Öffnungszeiten fließen in die Etappenzeit ein,
 - **Sperr-, Natur- und militärische Schutzgebiete**,
-- **Mindesttiefe** aus Bathymetrie (Europa, grob) gegen Tiefgang + Sicherheit.
+- **Mindesttiefe** aus Bathymetrie (Europa, grob) gegen Tiefgang + Sicherheit – **tidenabhängig**: an flachen Stellen zählt der modellierte Wasserstand zur geplanten Durchfahrtszeit; reicht das Wasser erst später, wird die Wartezeit (bis 12 h) in die Etappenzeit eingerechnet.
 Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Etappe, auf der Karte und im Ausdruck. Daten aus OSM/OpenSeaMap/EMODnet – **ohne Gewähr**, amtliche Karten und Bekanntmachungen haben Vorrang.
 
 ### Häfen, Ankerplätze & Schleusen
@@ -89,7 +89,7 @@ Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Eta
 - **JSON-Sicherung** (optional inkl. Fotos).
 
 ### Bedienung
-- Deutsch, Englisch, Kroatisch, Italienisch, Niederländisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
+- Deutsch, Englisch, Kroatisch, Italienisch, Niederländisch, Französisch, Spanisch, Polnisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
 - GPS-Position mit Fahrt über Grund.
 
 ## Projektstruktur
@@ -109,7 +109,7 @@ tools/build_places.py       erzeugt data/places aus Geofabrik-Extrakten (osmium)
 .github/workflows/places.yml  monatliche Aktualisierung des Orte-Bestands
 js/weather.js               Wind, Strom, Gezeiten, Kreuzen, beste Abfahrt, Windlayer
 js/hazards.js               Revierprüfung: Brücken, Schleusen, Schiffbarkeit, Sperrgebiete, Tiefe
-js/i18n-more.js             Kroatisch, Italienisch, Niederländisch
+js/i18n-more.js             Kroatisch, Italienisch, Niederländisch, Französisch, Spanisch, Polnisch
 js/app.js                   Karte, Ebenen, Modi, Dialoge, Suche, GPS, Start
 js/ui-trip.js               Törn-Tab, Route, Etappen, Druck, GPX
 js/ui-plan.js               Boot, Crew, Kosten, Kassenbuch, Wachplan, Checklisten

@@ -9,9 +9,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - **Häfen, Ankerplätze, Bojenfelder, Tankstellen und Schleusen weltweit mitgeliefert** (`data/places`): sofort und ohne Internet auswählbar, auch in der Offline-Suche und der Schleusenprüfung. Geladen werden nur die 5°-Kacheln des sichtbaren Bereichs.
 - Generator `tools/build_places.py` (Geofabrik-Extrakte + osmium) und GitHub-Workflow, der den Bestand monatlich neu erzeugt und committet.
 - Offline-Tab zeigt Umfang und Stand des mitgelieferten Bestands.
+- **Tidenabhängige Tiefe**: flache Stellen der Revierprüfung werden mit dem Wasserstand (Open-Meteo-Gezeitenmodell) zur Durchfahrtszeit bewertet; „ausreichend bei Durchfahrt“, „genug Wasser erst ab …“ (Wartezeit fließt in die Etappenzeit ein) oder „auch mit Gezeit zu flach“.
+- **Weitere Sprachen**: Französisch, Spanisch, Polnisch.
 
 ### Geändert
 - Online-Auffrischung über Overpass erst, wenn der mitgelieferte Bestand eines Gebiets älter als 45 Tage ist (vorher bei jedem neuen Gebiet).
+
+### Bekannte Grenzen
+- Gezeiten-Tiefe ist eine Schätzung: Wasserstand über dem niedrigsten modellierten Wert der Vorhersage (≈ Seekartennull), nur im Vorhersagezeitraum (etwa 7 Tage) und nur wo das Modell nennenswerte Tide zeigt.
 
 ## [0.3.0] – 2026-12-03
 

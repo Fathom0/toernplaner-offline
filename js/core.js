@@ -65,7 +65,7 @@ window.TP = window.TP || {};
 /* ======================= Übersetzung ======================= */
 (function (TP) {
   const dicts = { de: {}, en: {} };
-  const CODES = ['de', 'en', 'hr', 'it', 'nl'];
+  const CODES = ['de', 'en', 'hr', 'it', 'nl', 'fr', 'es', 'pl'];
   const I = TP.i18n = {
     lang: (() => { let s = null; try { s = localStorage.getItem('tp-lang'); } catch { } return s || 'de'; /* Deutsch ist Standard; Englisch über Einstellungen */ })(),
     /** Module registrieren ihre Texte: TP.i18n.add({ de: {key: '…'}, en: {key: '…'} }) */

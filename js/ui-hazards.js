@@ -38,14 +38,59 @@
   };
   const auto = TP.util.debounce(() => A.analyzeHazards(false), 2500);
 
+  /* ======================= Gezeiten an flachen Stellen ======================= */
+  // Bathymetrie (EMODnet) bezieht sich in Tidengewässern auf Seekartennull (≈ niedrigster Wasserstand).
+  // Wasser über Seekartennull ≈ modellierter Wasserstand − niedrigster Wert im Vorhersagezeitraum (vorsichtig geschätzt).
+  const TIDE_MAX_WAIT = 12 * 3600e3, TIDE_STEP = 600e3, tideCache = new Map();
+  const tideKey = x => `${(+x.lat).toFixed(3)},${(+x.lng).toFixed(3)}`;
+  function loadTide(x) {
+    const k = tideKey(x); if (tideCache.has(k)) return;
+    tideCache.set(k, { loading: true });
+    const now = Date.now();
+    TP.wx.tides(x.lat, x.lng, new Date(now - 864e5), new Date(now + 16 * 864e5))
+      .then(r => tideCache.set(k, r && r.series && r.series.length > 1 && r.significant !== false
+        ? { series: r.series.map(p => ({ t: +p.t, h: p.h })), low: Math.min(...r.series.map(p => p.h)) } : { none: true }),
+      e => { console.warn('tide', e); tideCache.set(k, { none: true, error: true }); })
+      .then(() => TP.emit('trip'));
+  }
+  const levelAt = (s, t) => {
+    if (t <= s[0].t) return s[0].h;
+    for (let i = 1; i < s.length; i++) if (t <= s[i].t) { const a = s[i - 1], b = s[i]; return a.h + (b.h - a.h) * (t - a.t) / (b.t - a.t); }
+    return s[s.length - 1].h;
+  };
+  /** Tiefe an einer flachen Stelle zur Zeit `arr` → {ok, avail, rise} | {waitMin, from} | {never, max} | {outOfRange} | null (keine/keine nennenswerte Tide) */
+  A.tideCheck = (x, arr) => {
+    if (!TP.wx || !TP.wx.tides || !x || !x.data || x.data.depth == null || x.data.required == null) return null;
+    const e = tideCache.get(tideKey(x)); if (!e) { loadTide(x); return null; }
+    if (!e.series) return null;
+    const s = e.series, t0 = +arr, end = s[s.length - 1].t;
+    if (!(t0 >= s[0].t && t0 <= end)) return { outOfRange: true };
+    const avail = tt => x.data.depth + levelAt(s, tt) - e.low, need = x.data.required, a0 = avail(t0);
+    if (a0 >= need) return { ok: true, avail: a0, rise: a0 - x.data.depth };
+    let max = a0;
+    for (let tt = t0 + TIDE_STEP; tt <= Math.min(t0 + TIDE_MAX_WAIT, end); tt += TIDE_STEP) {
+      const a = avail(tt); if (a >= need) return { avail: a0, rise: a0 - x.data.depth, waitMin: Math.round((tt - t0) / 60000), from: new Date(tt) };
+      max = Math.max(max, a);
+    }
+    return { never: true, avail: a0, max };
+  };
+  A._tide = { cache: tideCache, levelAt };
+  const tideNotes = t => { const m = {}; try { St.computeTrip(t).legs.forEach(l => (l && l.notes || []).forEach(n => { if (n.type === 'tide') m[n.id] = n; })); } catch { } return m; };
+  const tideText = n => !n ? '' : n.ok ? TP.t('hzui.tideOk', { t: TP.util.fmtTime(n.arr), d: TP.util.fmtNum(n.avail, 1) })
+    : n.waitMin ? TP.t('hzui.tideWait', { t: TP.util.fmtTime(n.from), w: TP.util.fmtDur(n.waitMin / 60) })
+      : n.never ? TP.t('hzui.tideNever', { d: TP.util.fmtNum(n.max, 1) }) : '';
+
   const issuesIn = (t, from, to) => {
     const r = A.hz.result; if (!r || A.hz.sig !== wpSig(t)) return [];
     return (r.issues || []).filter(x => x.legIndex >= from && x.legIndex < to && x.type !== 'lock' && x.severity !== 'info');
   };
   /** Warnzeilen je Etappe (HTML) */
   A.hazardWarnings = (t, from, to) => {
-    const list = issuesIn(t, from, to);
-    const out = list.slice(0, 8).map(x => `<span class="hz-warn ${x.severity}" data-hz="${esc(x.id)}" title="${esc(x.text || '')}">${ICON[x.type] || '⚠'} ${esc(x.title)}</span>`);
+    const list = issuesIn(t, from, to), tn = list.some(x => x.type === 'depth') ? tideNotes(t) : {};
+    const out = list.slice(0, 8).map(x => {
+      const n = tn[x.id], cls = n && n.ok ? 'ok' : x.severity;
+      return `<span class="hz-warn ${cls}" data-hz="${esc(x.id)}" title="${esc(x.text || '')}">${ICON[x.type] || '⚠'} ${esc(x.title)}${n ? ' – ' + esc(tideText(n)) : ''}</span>`;
+    });
     if (list.length > 8) out.push(`<span class="small">${TP.t('hzui.more', { n: list.length - 8 })}</span>`);
     const blocks = list.filter(x => x.severity === 'block');
     if (blocks.length && A.hz.result.avoid && A.hz.result.avoid.length) out.push(`<button class="btn sm" data-hzreroute="${from}:${to}">↻ ${TP.t('hzui.reroute')}</button>`);
@@ -76,7 +121,8 @@
     if (hz) {
       const x = (A.hz.result.issues || []).find(i => String(i.id) === hz.dataset.hz); if (!x) return;
       map.setView([x.lat, x.lng], Math.max(map.getZoom(), 14));
-      A.dialog({ title: `${ICON[x.type] || '⚠'} ${esc(x.title)}`, cancel: null, ok: TP.t('act.close'), body: `<p>${esc(x.text || '')}</p><p class="small muted">${TP.t('hzui.disclaimer')}</p>` });
+      const tt = x.type === 'depth' ? tideText(tideNotes(t)[x.id]) : '';
+      A.dialog({ title: `${ICON[x.type] || '⚠'} ${esc(x.title)}`, cancel: null, ok: TP.t('act.close'), body: `<p>${esc(x.text || '')}</p>${tt ? `<p>〰 ${esc(tt)}</p>` : ''}<p class="small muted">${TP.t('hzui.disclaimer')}</p>` });
       return;
     }
     if (rr) {

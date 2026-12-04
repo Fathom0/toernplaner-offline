@@ -9,7 +9,6 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [ ] **Strom in die ETA-Berechnung einbeziehen** (Fahrt über Grund aus Strömungsvorhersage) – M, ★★
 
 ## Wasser-Routing & Binnen
-- [ ] **Tidenabhängige Tiefe**: Wasserstand zur Durchfahrtszeit bei der Mindesttiefe berücksichtigen – M, ★★
 - [ ] **Brücken-Öffnungszeiten** in die Zeitplanung einrechnen (wie Schleusen) – S, ★★
 
 ## Wetter
@@ -25,7 +24,7 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [ ] **Törn-Vorlagen** (z. B. „Kornaten 7 Tage“) und Teilen per Datei/Link – S, ★★
 
 ## Bedienung
-- [ ] **Weitere Sprachen** (Französisch, Polnisch, Spanisch …) – S je Sprache, ★
+- [ ] **Weitere Sprachen** (Portugiesisch, Schwedisch, Dänisch, Griechisch …) – S je Sprache, ★
 - [ ] **Touch-Bedienung** für Rechteck-Auswahl und lange Tastendrücke auf Tablets – S, ★★
 
 ## Technik
@@ -35,6 +34,11 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 ---
 
 ## Umgesetzt
+
+### Version 0.4.0 (in Arbeit)
+- [x] Häfen, Ankerplätze, Schleusen weltweit mitgeliefert (ohne vorheriges Laden)
+- [x] Tidenabhängige Tiefe (Wasserstand zur Durchfahrtszeit, Wartezeit auf Wasser)
+- [x] Weitere Sprachen: Französisch, Spanisch, Polnisch
 
 ### Version 0.3.0
 - [x] Kreuzschläge abschätzen (Mehrweg und Zeit bei Am-Wind-Kursen)

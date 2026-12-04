@@ -59,6 +59,16 @@
         notes.push({ type: 'lock', name: l.name, passMin: pass, waitMin: +wait.waitMin || 0, opensAt: wait.opensAt, unknown: wait.unknown, closed: wait.closed });
       });
     }
+    // Flache Stellen: Wasserstand (Gezeiten) zur Durchfahrtszeit, ggf. auf genug Wasser warten
+    if (hz && A.tideCheck) {
+      (hz.issues || []).filter(x => x.type === 'depth' && x.legIndex === k).forEach(x => {
+        const dA = TP.nav.rhumb(t.waypoints[k], x).dist, frac = leg.dist > 0 ? Math.min(1, dA / leg.dist) : 0;
+        const arr = new Date(+leg.start + leg.hours * factor * frac * 3600e3 + extraMin * 60e3);
+        const r = A.tideCheck(x, arr); if (!r || r.outOfRange) return;
+        if (r.waitMin) extraMin += r.waitMin;
+        notes.push(Object.assign({ type: 'tide', id: x.id, arr }, r));
+      });
+    }
     return factor > 1 || extraMin > 0 ? { factor, extraMin, notes } : null;
   };
 
@@ -299,10 +309,11 @@
       if (s.darkArrival) warns.push(`🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}`);
       const upLegs = []; for (let k = s.from; k < s.to; k++) if (isUpwind(wx.legs[k])) upLegs.push(k);
       if (upLegs.length) warns.push(`⛵ ${TP.t('wx.upwindStage', { n: upLegs.length })}`);
-      let tackNm = 0, lockMin = 0, nLocks = 0;
-      for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tackNm += n.extraNm; if (n.type === 'lock') { lockMin += n.passMin + n.waitMin; nLocks++; } });
+      let tackNm = 0, lockMin = 0, nLocks = 0, tideMin = 0;
+      for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tackNm += n.extraNm; if (n.type === 'lock') { lockMin += n.passMin + n.waitMin; nLocks++; } if (n.type === 'tide') tideMin += n.waitMin || 0; });
       if (tackNm >= 0.1) warns.push(`↯ ${TP.t('dep.tackStage', { nm: fmtNum(tackNm) })}`);
       if (nLocks) warns.push(`🔒 ${TP.t('hzui.locksStage', { n: nLocks, t: fmtDur(lockMin / 60) })}`);
+      if (tideMin) warns.push(`〰 ${TP.t('hzui.tideStage', { t: fmtDur(tideMin / 60) })}`);
       if (A.hazardWarnings) warns.push(...A.hazardWarnings(t, s.from, s.to));
       for (let k = s.from; k < s.to; k++) if (A.landLegs.has(w[k].id + '>' + w[k + 1].id)) { warns.push(`⚠ ${TP.t('route.overLand')}`); break; }
       const sun = s.sun.end.sunset ? `☀ ${fmtTime(s.sun.start.sunrise)} – ${fmtTime(s.sun.end.sunset)}` : '';
@@ -395,9 +406,9 @@
         if (cur && Math.abs(cur.along) >= 0.2) extra += ` · ${TP.t('wx.current')} ${cur.along > 0 ? '+' : ''}${fmtNum(cur.along)} kn`;
         if (up) extra += ` · <b class="upwind">${TP.t('wx.upwind')}</b>`;
         let tk = 0; const lk = [];
-        for (let k = i; k < j; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tk += n.extraNm; if (n.type === 'lock') lk.push(n); });
+        for (let k = i; k < j; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tk += n.extraNm; if (n.type === 'lock' || (n.type === 'tide' && n.waitMin)) lk.push(n); });
         if (tk >= 0.1) extra += ` · <span title="${TP.t('dep.tackHint')}">↯ +${nm(tk)}</span>`;
-        lk.forEach(n => { extra += ` · <span class="lock-chip" title="${esc(n.name || '')}">🔒 ${fmtDur((n.passMin + n.waitMin) / 60)}${n.waitMin ? ` (${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)})` : ''}${n.unknown ? '?' : ''}</span>`; });
+        lk.forEach(n => { if (n.type === 'tide') { extra += ` · <span class="lock-chip" title="${esc(TP.t('hzui.tideWait', { t: fmtTime(n.from), w: fmtDur(n.waitMin / 60) }))}">〰 ${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)}</span>`; return; } extra += ` · <span class="lock-chip" title="${esc(n.name || '')}">🔒 ${fmtDur((n.passMin + n.waitMin) / 60)}${n.waitMin ? ` (${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)})` : ''}${n.unknown ? '?' : ''}</span>`; });
         if (land) extra += ` · <b class="upwind">⚠ ${TP.t('route.overLand')}</b> <button class="btn sm" data-a="reroute" data-i="${i}" data-j="${j}">${TP.t('route.retry')}</button>`;
         h += `<div class="leg"><span>${nm(dist)} · ${single ? fmtDeg(c.legs[i].brg) : TP.t('route.via', { n: j - i - 1 })} · ${fmtDur(hours)}${extra}</span></div>`;
       }
@@ -586,7 +597,7 @@ ${rtepts}
       const notes = []; for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => notes.push(n));
       const tk = notes.filter(n => n.type === 'tack').reduce((a, n) => a + n.extraNm, 0), lk = notes.filter(n => n.type === 'lock');
       const warn = [s.darkArrival ? `🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}` : '', s.darkDeparture ? `🌙 ${TP.t('sun.darkDep', { t: fmtTime(s.sun.start.sunrise) })}` : '',
-        tk >= 0.1 ? `↯ ${TP.t('dep.tackStage', { nm: fmtNum(tk) })}` : '', ...lk.map(n => `🔒 ${esc(n.name || '')} ${fmtDur((n.passMin + n.waitMin) / 60)}`), ...hzTxt].filter(Boolean).join(' · ');
+        tk >= 0.1 ? `↯ ${TP.t('dep.tackStage', { nm: fmtNum(tk) })}` : '', ...lk.map(n => `🔒 ${esc(n.name || '')} ${fmtDur((n.passMin + n.waitMin) / 60)}`), ...notes.filter(n => n.type === 'tide' && n.waitMin).map(n => `〰 ${esc(TP.t('hzui.tideWait', { t: fmtTime(n.from), w: fmtDur(n.waitMin / 60) }))}`), ...hzTxt].filter(Boolean).join(' · ');
       return `<section class="stage"><h2>${TP.t('trip.day')} ${si + 1} – ${fmtDate(s.etd)}: ${esc(w[s.from].name || 'WP ' + nums[s.from])} → ${esc(w[s.to].name || 'WP ' + nums[s.to])}</h2>
         <p>${nm(s.dist)} · ${fmtDur(s.hours)} · ${TP.t('trip.dep')} ${fmtTime(s.etd)} · ${TP.t('trip.arr')} ${fmtTime(s.eta)} · Ø ${fmtNum(s.speed)} kn${s.motor ? ' · ' + TP.t('wp.motorShort') : ''}${w[s.to].stay ? ` · ${w[s.to].stay} ${TP.t('print.layDays')}` : ''}${s.cost ? ` · ${fmtMoney(s.cost, t.currency)}` : ''}</p>
         ${warn ? `<p class="warn">${warn}</p>` : ''}
@@ -629,6 +640,8 @@ ${rtepts}
       'dep.use': 'Übernehmen', 'dep.set': 'Abfahrt auf {t} gesetzt', 'dep.tackStage': 'Kreuzen: ca. +{nm} sm Mehrweg (in der Zeit berücksichtigt)',
       'dep.tackHint': 'Mehrweg durch Kreuzen gegen den Wind (Wendewinkel aus den Bootsdaten)',
       'hzui.locksStage': '{n} Schleuse(n): ca. {t} inkl. Wartezeit', 'hzui.wait': 'Warten',
+      'hzui.tideStage': 'Auf Wasser warten (Gezeiten): ca. {t}', 'hzui.tideOk': 'bei Durchfahrt ({t}) mit Gezeit ≈ {d} m – ausreichend',
+      'hzui.tideWait': 'genug Wasser erst ab {t} (Wartezeit {w}, in der Zeit berücksichtigt)', 'hzui.tideNever': 'auch mit Gezeit in den nächsten 12 h zu flach (max. ≈ {d} m)',
       'trip.none': 'Noch kein Törn ausgewählt.', 'trip.create': 'Neuen Törn anlegen', 'trip.new': 'Neuer Törn',
       'trip.emptyHint': 'Aktiviere <b>Route planen</b> (Stecknadel rechts) und klicke in die Karte. Ein Klick auf einen Hafen oder Ankerplatz übernimmt ihn als Etappenziel. Führt eine Strecke über Land, wird eine Umfahrung vorgeschlagen.',
       'trip.addMore': 'Setze einen weiteren Wegpunkt.', 'trip.day': 'Tag', 'trip.departure': 'Abfahrt', 'trip.speed': 'Ø Fahrt über Grund (kn)', 'trip.dayStart': 'Tägliche Abfahrt',
@@ -662,6 +675,8 @@ ${rtepts}
       'dep.use': 'Use', 'dep.set': 'Departure set to {t}', 'dep.tackStage': 'Tacking: approx. +{nm} nm extra distance (included in times)',
       'dep.tackHint': 'Extra distance from beating to windward (tacking angle from boat data)',
       'hzui.locksStage': '{n} lock(s): approx. {t} incl. waiting', 'hzui.wait': 'wait',
+      'hzui.tideStage': 'Waiting for water (tide): approx. {t}', 'hzui.tideOk': 'at passage ({t}) with tide ≈ {d} m – sufficient',
+      'hzui.tideWait': 'enough water only from {t} (wait {w}, included in times)', 'hzui.tideNever': 'too shallow even with tide in the next 12 h (max. ≈ {d} m)',
       'trip.none': 'No trip selected yet.', 'trip.create': 'Create new trip', 'trip.new': 'New trip',
       'trip.emptyHint': 'Turn on <b>Plan route</b> (pin on the right) and click the map. Clicking a harbour or anchorage adds it as a stop. If a leg crosses land, a route around it is suggested.',
       'trip.addMore': 'Add another waypoint.', 'trip.day': 'Day', 'trip.departure': 'Departure', 'trip.speed': 'Avg. speed over ground (kn)', 'trip.dayStart': 'Daily departure',
