@@ -16,7 +16,7 @@ window.TP = window.TP || {};
   U.clone = o => JSON.parse(JSON.stringify(o));
   U.sleep = ms => new Promise(r => setTimeout(r, ms));
   U.debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-  U.locale = () => (TP.i18n && TP.i18n.lang === 'en' ? 'en-GB' : 'de-DE');
+  U.locale = () => { const l = TP.i18n && TP.i18n.lang; const m = TP.i18n && (TP.i18n.LANGS || []).find(x => x.code === l); return m ? m.locale : l === 'en' ? 'en-GB' : 'de-DE'; };
   U.fmtNum = (n, d = 1) => (+n).toLocaleString(U.locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   U.fmtMoney = (n, cur = '€') => `${(+n || 0).toLocaleString(U.locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
   U.fmtDur = h => { if (!isFinite(h)) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${U.pad(m % 60)} h`; };
@@ -65,6 +65,7 @@ window.TP = window.TP || {};
 /* ======================= Übersetzung ======================= */
 (function (TP) {
   const dicts = { de: {}, en: {} };
+  const CODES = ['de', 'en', 'hr', 'it', 'nl'];
   const I = TP.i18n = {
     lang: (() => { let s = null; try { s = localStorage.getItem('tp-lang'); } catch { } return s || 'de'; /* Deutsch ist Standard; Englisch über Einstellungen */ })(),
     /** Module registrieren ihre Texte: TP.i18n.add({ de: {key: '…'}, en: {key: '…'} }) */
@@ -73,10 +74,12 @@ window.TP = window.TP || {};
     has: k => k in dicts.de || k in dicts.en,
     keys: l => Object.keys(dicts[l] || {}),
   };
-  if (!['de', 'en'].includes(I.lang)) I.lang = 'de';
+  if (!CODES.includes(I.lang)) I.lang = 'de';
+  I.codes = CODES;
   /** TP.t('key', {name: 'x'}) – Platzhalter {name}; fällt auf Deutsch, dann auf den Schlüssel zurück */
   TP.t = (k, p) => {
-    let s = (dicts[I.lang] && dicts[I.lang][k]) ?? dicts.de[k] ?? k;
+    // weitere Sprachen: fehlende Texte erst englisch, dann deutsch
+    let s = (dicts[I.lang] && dicts[I.lang][k]) ?? (I.lang !== 'de' ? dicts.en[k] : undefined) ?? dicts.de[k] ?? k;
     if (p) s = s.replace(/\{(\w+)\}/g, (m, n) => (n in p ? p[n] : m));
     return s;
   };

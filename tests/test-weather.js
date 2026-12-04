@@ -116,7 +116,139 @@
     }
   });
 
+  T.test('weather: tackFactor Geometrie (cos β / cos θ)', async () => {
+    T.close(W.tackFactor(0, 45), Math.SQRT2, 1e-9, 'β=0, θ=45 → √2');
+    T.close(W.tackFactor(0), Math.SQRT2, 1e-9, 'Standard θ=45');
+    T.eq(W.tackFactor(45, 45), 1, 'β=θ → 1'); T.eq(W.tackFactor(90, 45), 1); T.eq(W.tackFactor(null), 1); T.eq(W.tackFactor(NaN), 1);
+    T.close(W.tackFactor(20, 40), Math.cos(20 * Math.PI / 180) / Math.cos(40 * Math.PI / 180), 1e-12);
+    // gegen explizite Zerlegung in zwei Schläge prüfen: a·u(θ) + b·u(−θ) = u(β)
+    const r = d => d * Math.PI / 180;
+    for (const [b, th] of [[0, 45], [10, 45], [30, 45], [44, 45], [15, 50], [5, 35]]) {
+      const sum = Math.cos(r(b)) / Math.cos(r(th)), diff = Math.sin(r(b)) / Math.sin(r(th));
+      const A = (sum + diff) / 2, B = (sum - diff) / 2;
+      T.ok(A >= 0 && B >= -1e-12, 'Schläge ≥ 0');
+      T.close(A * Math.cos(r(th)) + B * Math.cos(r(-th)), Math.cos(r(b)), 1e-12, 'längs');
+      T.close(A * Math.sin(r(th)) + B * Math.sin(r(-th)), Math.sin(r(b)), 1e-12, 'quer');
+      T.close(W.tackFactor(b, th), A + B, 1e-12, `β=${b} θ=${th}`);
+    }
+    // monoton fallend in β, stetig bei β→θ
+    let prev = Infinity; for (let b = 0; b <= 45; b += 5) { const f = W.tackFactor(b); T.ok(f <= prev + 1e-12, 'monoton'); prev = f; }
+    T.close(W.tackFactor(44.999), 1, 1e-4);
+  });
+
+  T.test('weather: polarFactor Plausibilität', async () => {
+    T.eq(W.polarFactor(null, 12), 1); T.eq(W.polarFactor(NaN, 12), 1);
+    for (let a = 0; a <= 180; a += 5) for (const w of [0, 3, 6, 12, 25, 45, null]) {
+      const f = W.polarFactor(a, w); T.ok(f >= 0.3 && f <= 1.05, `Bereich ${a}/${w}: ${f}`);
+    }
+    // TWA: No-go < hart am Wind < halber Wind; bis 90° monoton steigend; vor dem Wind langsamer als raum
+    for (let a = 5; a <= 90; a += 5) T.ok(W.polarFactor(a, 12) >= W.polarFactor(a - 5, 12) - 1e-12, 'steigend bis 90° bei ' + a);
+    T.ok(W.polarFactor(20, 12) < 0.5, 'No-go'); T.close(W.polarFactor(45, 12), 0.78, 1e-9, 'hart am Wind');
+    T.close(W.polarFactor(90, 12), 1, 1e-9); T.ok(W.polarFactor(180, 12) < W.polarFactor(120, 12), 'Platt vor dem Wind langsamer');
+    // Wind: unter 10 kn monoton steigend, Leichtwind deutlich langsamer
+    for (let w = 1; w <= 10; w++) T.ok(W.polarFactor(90, w) >= W.polarFactor(90, w - 1), 'Wind steigend ' + w);
+    T.ok(W.polarFactor(90, 3) < 0.6, 'Leichtwind'); T.eq(W.polarFactor(90, null), 1, 'Wind unbekannt');
+    T.eq(W.polarFactor(-90, 12), W.polarFactor(90, 12)); T.eq(W.polarFactor(270, 12), W.polarFactor(90, 12));
+  });
+
+  /* synthetische Windzelle in Cache legen (frisch, damit kein Netz) */
+  const putWind = async (lat, lng, t0, n, fn) => {
+    const c = W.cellFor('wind', lat, lng), speed = [], dir = [], gust = [];
+    for (let i = 0; i < n; i++) { const w = fn(i); speed.push(w[0]); dir.push(w[1]); gust.push(w[2]); }
+    await TP.db.put('wx', c.key, { ts: Date.now(), data: { t0, step: H, n, v: { speed, dir, gust } } });
+    return c;
+  };
+  const noNet = async fn => {
+    const prevS = TP.settings, prevF = TP.net.fetchJSON; let calls = 0;
+    TP.settings = Object.assign({}, prevS, { offlineMode: true });
+    TP.net.fetchJSON = async () => { calls++; throw new Error('kein Netz im Test'); };
+    try { await fn(); } finally { TP.settings = prevS; TP.net.fetchJSON = prevF; }
+    return calls;
+  };
+
+  T.test('weather: legAnalysis Kreuzen/Polare/tackAngle (offline)', async () => {
+    if (!TP.db.db) return;
+    const t0 = Math.floor(Date.now() / H) * H - 2 * H;
+    const c = await putWind(-20.0, -20.0, t0, 30, () => [12, 0, 16]);   // Nordwind 12 kn
+    try {
+      const calls = await noNet(async () => {
+        const now = new Date(), a = { lat: -20.03, lng: -20.0 }, b = { lat: -19.97, lng: -20.0 };
+        const r = await W.legAnalysis([
+          { a, b, course: 0, dist: 6, speed: 5, start: now, end: new Date(+now + H) },
+          { a, b, course: 0, dist: 6, speed: 5, motor: true, start: now, end: new Date(+now + H) },
+          { a, b, course: 50, dist: 6, speed: 5, start: now, end: new Date(+now + H) },
+          { a, b, course: 90, dist: 6, start: now, end: new Date(+now + H) },
+        ]);
+        T.ok(r[0].upwind && r[0].tack, 'Kreuzschlag');
+        T.close(r[0].tack.factor, 1.414, 1e-3); T.close(r[0].tack.extraNm, 6 * (Math.SQRT2 - 1), 0.01);
+        T.close(r[0].tack.extraHours, 6 * (Math.SQRT2 - 1) / 5, 0.01); T.close(r[0].speedFactor, 0.78, 1e-3);
+        T.close(r[0].estHours, 6 * Math.SQRT2 / (5 * 0.78), 0.01);
+        T.eq(r[1].tack, null, 'Motor: kein Kreuzen'); T.eq(r[1].speedFactor, 1); T.close(r[1].estHours, 1.2, 1e-9);
+        T.eq(r[2].upwind, false); T.eq(r[2].tack, null);
+        T.eq(r[3].speedFactor, 1, 'halber Wind 12 kn'); T.eq(r[3].estHours, null, 'ohne speed');
+        const txt = W.legText(r[0]).text;
+        T.ok(txt.includes(TP.t('wx.tackExtra', { nm: TP.util.fmtNum(r[0].tack.extraNm, 1) })), 'legText nennt Kreuz-Umweg: ' + txt);
+        T.ok(!W.legText(r[2]).text.includes('+'), 'kein Kreuzen-Text');
+        const r55 = await W.legAnalysis([{ a, b, course: 50, dist: 6, speed: 5, start: now, end: now }], { tackAngle: 55 });
+        T.eq(r55[0].upwind, true, 'tackAngle 55'); T.close(r55[0].tack.factor, Math.cos(50 * Math.PI / 180) / Math.cos(55 * Math.PI / 180), 1e-3);
+      });
+      T.eq(calls, 0, 'keine Netzanfrage');
+    } finally { await TP.db.del('wx', c.key); }
+  });
+
+  T.test('weather: bestDeparture Ranking (synthetische Vorhersage, offline)', async () => {
+    if (!TP.db.db) return;
+    const t0 = Math.floor(Date.now() / H) * H - 2 * H, n = 48;
+    // Phase A (0–11 h): Nordwind 30 kn, Böen 38 · Phase B (12–23 h): Westwind 12 kn (halber Wind) · Phase C: Nordwind 12 kn (Kreuzen)
+    const wx = i => (i < 12 ? [30, 0, 38] : i < 24 ? [12, 270, 15] : [12, 0, 15]);
+    const a = { lat: -30.05, lng: -40.0 }, m1 = { lat: -30.0, lng: -40.0 }, b = { lat: -29.95, lng: -40.0 };
+    const cells = [];
+    for (const p of [a, m1, b]) cells.push(await putWind(p.lat, p.lng, t0, n, wx));
+    // 2 Schläge nach Norden (zusammen 6 sm)
+    const legs = [{ a, b: m1, speed: 5 }, { a: m1, b, speed: 5 }];
+    try {
+      let res;
+      const calls = await noNet(async () => {
+        res = await W.bestDeparture(legs, { from: new Date(t0), to: new Date(t0 + 46 * H), speed: 5, avoidDark: false });
+      });
+      T.eq(calls, 0, 'keine Netzanfrage (nur Cache)');
+      const o = res.options;
+      T.ok(o.length > 20 && o.length < 47, 'Kandidaten am Vorhersageende verworfen: ' + o.length);
+      T.eq(res.outOfRange, false); T.eq(res.best, o[0]); T.ok(res.ts > 0 && res.stale === false);
+      for (let i = 1; i < o.length; i++) T.ok(o[i - 1].score >= o[i].score, 'sortiert');
+      const ph = x => ((+x.dep - t0) / H);
+      T.ok(ph(res.best) >= 12 && ph(res.best) < 23, 'beste Abfahrt in Phase B: ' + ph(res.best));
+      T.eq(res.best.upwindShare, 0); T.eq(res.best.extraNm, 0); T.close(res.best.hours, 6 / 5, 0.02); T.ok(res.best.score >= 95);
+      const A = o.find(x => ph(x) === 0), C = o.find(x => ph(x) === 30);
+      T.ok(A.maxWind === 30 && A.maxGust === 38 && A.score < 50, 'Starkwind schlecht: ' + A.score);
+      T.ok(A.reasons.some(s => s === TP.t('wx.r.windHigh', { v: '30' })), 'Grund Wind');
+      T.close(C.upwindShare, 1, 1e-6); T.close(C.extraNm, 6 * (Math.SQRT2 - 1), 0.05);
+      T.close(C.hours, 6 * Math.SQRT2 / (5 * 0.78), 0.05); T.ok(C.score < res.best.score && C.score > A.score, 'Kreuzen mittel');
+      T.ok(C.reasons.length >= 2 && C.eta instanceof Date && typeof C.darkArrival === 'boolean' && typeof C.darkDeparture === 'boolean');
+      T.ok(W.departureListHtml(res).includes('tp-wx-dep-score'));
+      // Motor: kein Kreuzen, Dauer dist/speed
+      const mot = await W.bestDeparture(legs, { from: new Date(t0 + 30 * H), to: new Date(t0 + 30 * H), speed: 6, motor: true, avoidDark: false });
+      T.eq(mot.options.length, 1); T.eq(mot.best.upwindShare, 0); T.close(mot.best.hours, 1, 0.02);
+      // außerhalb des Vorhersagezeitraums
+      const far = await W.bestDeparture(legs, { from: new Date(t0 + 100 * H), to: new Date(t0 + 110 * H), speed: 5 });
+      T.eq(far.outOfRange, true); T.eq(far.options.length, 0); T.eq(far.best, null);
+      const none = await W.bestDeparture([], {}); T.eq(none.options.length, 0);
+    } finally { for (const c of cells) await TP.db.del('wx', c.key); }
+  });
+
   /* ---------- Online ---------- */
+  T.test('weather online: bestDeparture Split → Hvar (48 h)', async () => {
+    if (!window.TEST_ONLINE) return;
+    const split = { lat: 43.503, lng: 16.437 }, mid = { lat: 43.30, lng: 16.45 }, hvar = { lat: 43.170, lng: 16.440 };
+    const from = new Date(Math.ceil(Date.now() / H) * H);
+    const res = await W.bestDeparture([{ a: split, b: mid, speed: 5 }, { a: mid, b: hvar, speed: 5 }],
+      { from, to: new Date(+from + 48 * H), stepH: 2, speed: 5 });
+    T.ok(res.options.length >= 20, 'Optionen ' + res.options.length); T.eq(res.outOfRange, false);
+    for (let i = 1; i < res.options.length; i++) T.ok(res.options[i - 1].score >= res.options[i].score, 'sortiert');
+    const b = res.best; T.ok(b.hours > 3 && b.hours < 12, 'Dauer ' + b.hours);
+    T.ok(b.score >= 0 && b.score <= 100 && b.reasons.length > 0 && +b.eta > +b.dep);
+  });
+
   T.test('weather online: windAt Split liefert Zahlen', async () => {
     if (!window.TEST_ONLINE) return;
     const w = await W.windAt(43.50, 16.44, new Date());

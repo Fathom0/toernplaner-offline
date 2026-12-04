@@ -2,7 +2,7 @@
  * Gezeiten, Ausweichhäfen, Druckansicht mit Kartenbildern, GPX. */
 'use strict';
 (function (TP) {
-  const { $, esc, uid, toast, fmtNum, fmtDur, fmtTime, fmtDate, fmtDeg, fmtMoney } = TP.util;
+  const { $, esc, uid, toast, fmtNum, fmtDur, fmtTime, fmtDate, fmtDeg, fmtMoney, pad } = TP.util;
   const S = TP.S, St = TP.state, A = TP.app, map = A.map;
   const STAGE_COLORS = ['#f0a020', '#ff5a5f', '#38d39f', '#b18cff', '#4fc3f7', '#ffd54f'];
   A.STAGE_COLORS = STAGE_COLORS;
@@ -16,21 +16,52 @@
 
   /* ======================= Wetteranalyse (async, im Speicher) ======================= */
   let wx = { key: null, legs: [], loading: false, error: null };
-  const wxKey = (t, c) => t.id + '|' + c.legs.map(l => l && `${l.start.getTime()}:${l.dist.toFixed(2)}`).join(',');
+  const boatOf = t => ({ ...St.newBoat(), ...(t.boat || {}) });
+  const wxKey = (t, c) => t.id + '|' + boatOf(t).tackAngle + '|' + c.legs.map(l => l && `${l.start.getTime()}:${l.dist.toFixed(2)}:${l.speed}:${l.motor ? 1 : 0}`).join(',');
+  /** Zeiten ohne Zuschläge (Kreuzen/Schleusen) – Grundlage für Wetterabfrage, damit sich Zuschläge und Wetter nicht gegenseitig verschieben */
+  const baseTrip = t => { const h = St.legAdjust; St.legAdjust = null; try { return St.computeTrip(t); } finally { St.legAdjust = h; } };
   const loadWx = TP.util.debounce(async () => {
     const t = St.active(); if (!t || !TP.wx || !TP.wx.legAnalysis) return;
-    const c = St.computeTrip(t); if (!c.legs.length) return;
+    const c = baseTrip(t); if (!c.legs.length) return;
     const key = wxKey(t, c); if (key === wx.key && !wx.error) return;
     const first = c.stages[0] && c.stages[0].etd, last = c.stages.length && c.stages[c.stages.length - 1].eta;
     const now = Date.now();
     if (!first || last < now - 6 * 3600e3 || first > now + 16 * 864e5) { wx = { key, legs: [], loading: false, outOfRange: true }; renderTripTab(); return; }
     wx = { key, legs: [], loading: true }; renderTripTab();
     try {
-      const input = c.legs.map((l, k) => ({ a: t.waypoints[k], b: t.waypoints[k + 1], course: l.brg, dist: l.dist, start: l.start, end: l.end }));
-      const res = await TP.wx.legAnalysis(input);
-      if (wx.key === key) { wx = { key, legs: res || [], loading: false }; renderRoute(); renderTripTab(); }
+      const input = c.legs.map((l, k) => ({ a: t.waypoints[k], b: t.waypoints[k + 1], course: l.brg, dist: l.dist, start: l.start, end: l.end, speed: l.speed, motor: l.motor }));
+      const res = await TP.wx.legAnalysis(input, { tackAngle: +boatOf(t).tackAngle || 45 });
+      // Ergebnis gehört zu genau diesem Wegpunkt-Stand (für den Zeit-Zuschlag beim Kreuzen)
+      if (wx.key === key) { wx = { key, tripId: t.id, sig: wpSig(t), legs: res || [], loading: false }; renderRoute(); renderTripTab(); TP.emit('plan:times'); }
     } catch (e) { if (wx.key === key) { wx = { key, legs: [], loading: false, error: e.message }; renderTripTab(); } }
   }, 900);
+  const wpSig = t => t.waypoints.map(p => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join(';');
+  A.wxLegs = () => wx.legs;
+
+  /* ======================= Zuschläge je Schlag: Kreuzen + Schleusen ======================= */
+  St.legAdjust = (t, k, leg) => {
+    if (t.id !== S.activeId) return null;
+    const notes = []; let factor = 1, extraMin = 0;
+    // Kreuzen: Mehrweg auf Am-Wind-Schlägen (nur unter Segeln, nur wenn die Wetteranalyse zu diesem Wegpunkt-Stand passt)
+    const sig = (wx.tripId === t.id && wx.sig) ? wx.sig : null;
+    const r = sig && sig === wpSig(t) ? wx.legs[k] : null;
+    if (r && r.tack && r.tack.factor > 1.001 && !leg.motor) { factor = r.tack.factor; notes.push({ type: 'tack', extraNm: leg.dist * (factor - 1) }); }
+    // Schleusen: Durchfahrtszeit + Wartezeit laut Öffnungszeiten
+    const hz = A.hz && A.hz.result && A.hz.sig === wpSig(t) ? A.hz.result : null;
+    if (hz && TP.hazards) {
+      (hz.locks || []).filter(l => l.legIndex === k).forEach(l => {
+        const a = t.waypoints[k], b = t.waypoints[k + 1];
+        const dA = TP.nav.rhumb(a, l).dist, frac = leg.dist > 0 ? Math.min(1, dA / leg.dist) : 0;
+        const arr = new Date(+leg.start + leg.hours * factor * frac * 3600e3);
+        let wait = { waitMin: 0 }; try { wait = TP.hazards.lockWait(l, arr) || wait; } catch { }
+        const pass = +l.passMin || 30;
+        extraMin += pass + (+wait.waitMin || 0);
+        notes.push({ type: 'lock', name: l.name, passMin: pass, waitMin: +wait.waitMin || 0, opensAt: wait.opensAt, unknown: wait.unknown, closed: wait.closed });
+      });
+    }
+    return factor > 1 || extraMin > 0 ? { factor, extraMin, notes } : null;
+  };
+
   const upwindAngle = () => S.settings.upwindAngle || 45;
   const isUpwind = r => r && r.wind && r.twa != null && r.twa < upwindAngle();
 
@@ -144,11 +175,14 @@
   /* ======================= Land-Umfahrung ======================= */
   let routingQueue = Promise.resolve();
   /** Strecke zwischen zwei Nutzer-Wegpunkten (per ID) prüfen und ggf. umfahren. force: auch ohne Landberührung neu berechnen */
-  function autoRouteSegment(idA, idB, force = false) {
-    routingQueue = routingQueue.then(() => doRoute(idA, idB, force)).catch(e => console.error(e));
+  function autoRouteSegment(idA, idB, force = false, extra = {}) {
+    routingQueue = routingQueue.then(() => doRoute(idA, idB, force, extra)).catch(e => console.error(e));
     return routingQueue;
   }
-  async function doRoute(idA, idB, force) {
+  /** Für die Revierprüfung: Abschnitt neu routen und dabei Punkte meiden (zu niedrige Brücke, gesperrte Wasserstraße …) */
+  A.rerouteSegment = (idA, idB, avoid) => autoRouteSegment(idA, idB, true, { avoid });
+  A.userPairs = userPairs;
+  async function doRoute(idA, idB, force, extra = {}) {
     if (!TP.routing) return;
     const t = St.active(); if (!t) return;
     const ia = t.waypoints.findIndex(w => w.id === idA), ib = t.waypoints.findIndex(w => w.id === idB);
@@ -164,7 +198,7 @@
     }
     const busy = A.busy(TP.t('route.computing'));
     let res;
-    try { res = await TP.routing.route(a, b, { signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('route.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`) }); }
+    try { res = await TP.routing.route(a, b, { boat: boatOf(t), avoid: extra.avoid || [], signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('route.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`) }); }
     catch (e) { res = { ok: false, code: 'error', message: e.message }; }
     finally { busy.done(); }
     const t2 = St.active(); if (!t2 || t2.id !== t.id) return;
@@ -176,6 +210,9 @@
       A.landLegs.delete(idA + '>' + idB);
       A.changed();
       toast(TP.t('route.found', { n: inner.length, d: fmtNum(res.dist) }));
+    } else if (res.code !== 'aborted' && extra.avoid && extra.avoid.length) {
+      // Umfahrung von Hindernissen gescheitert: bisherige Route behalten, Hindernisse bleiben markiert
+      A.dialog({ title: TP.t('hzui.noDetourTitle'), cancel: null, body: `<p>${TP.t('hzui.noDetour')}</p><p class="small muted">${esc(res.message || '')}</p>` });
     } else if (res.code !== 'aborted') {
       if (hadAutos) t2.waypoints.splice(ja + 1, jb - ja - 1);
       A.landLegs.add(idA + '>' + idB);
@@ -262,6 +299,11 @@
       if (s.darkArrival) warns.push(`🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}`);
       const upLegs = []; for (let k = s.from; k < s.to; k++) if (isUpwind(wx.legs[k])) upLegs.push(k);
       if (upLegs.length) warns.push(`⛵ ${TP.t('wx.upwindStage', { n: upLegs.length })}`);
+      let tackNm = 0, lockMin = 0, nLocks = 0;
+      for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tackNm += n.extraNm; if (n.type === 'lock') { lockMin += n.passMin + n.waitMin; nLocks++; } });
+      if (tackNm >= 0.1) warns.push(`↯ ${TP.t('dep.tackStage', { nm: fmtNum(tackNm) })}`);
+      if (nLocks) warns.push(`🔒 ${TP.t('hzui.locksStage', { n: nLocks, t: fmtDur(lockMin / 60) })}`);
+      if (A.hazardWarnings) warns.push(...A.hazardWarnings(t, s.from, s.to));
       for (let k = s.from; k < s.to; k++) if (A.landLegs.has(w[k].id + '>' + w[k + 1].id)) { warns.push(`⚠ ${TP.t('route.overLand')}`); break; }
       const sun = s.sun.end.sunset ? `☀ ${fmtTime(s.sun.start.sunrise)} – ${fmtTime(s.sun.end.sunset)}` : '';
       list += `<div class="stage-head" style="border-left:6px solid ${STAGE_COLORS[si % STAGE_COLORS.length]}"><span>${TP.t('trip.day')} ${si + 1} · ${fmtDate(s.etd)}</span>
@@ -270,7 +312,9 @@
           <div class="stage-opts"><label>${TP.t('wp.speedShort')} <input type="number" class="mini" data-f="speed" data-i="${s.from}" min="0" step="0.5" value="${w[s.from].speed || ''}" placeholder="${t.speed}"> kn</label>
             <label><input type="checkbox" data-f="motor" data-i="${s.from}" ${w[s.from].motor ? 'checked' : ''}> ${TP.t('wp.motorShort')}</label>
             <span class="muted small">${sun}</span>
-            ${TP.wx && TP.wx.tides ? `<button class="btn sm" data-a="tides" data-s="${si}">≈ ${TP.t('tide.btn')}</button>` : ''}</div>
+            ${TP.wx && TP.wx.tides ? `<button class="btn sm" data-a="tides" data-s="${si}">≈ ${TP.t('tide.btn')}</button>` : ''}
+            ${TP.wx && TP.wx.bestDeparture ? `<button class="btn sm" data-a="bestDep" data-s="${si}">🕑 ${TP.t('dep.best')}</button>` : ''}
+            ${si > 0 && w[s.from].etd ? `<span class="small dep-fixed">📌 ${TP.t('dep.fixed', { t: fmtTime(new Date(w[s.from].etd)) })} <button class="icon-btn" data-a="unfixDep" data-i="${s.from}" title="${TP.t('dep.unfix')}">✕</button></span>` : ''}</div>
           ${warns.length ? `<div class="warn">${warns.join('<br>')}</div>` : ''}
           ${rowsHtml(t, c, s.from, s.to)}
           ${s.alternatives.length ? `<div class="alts">${s.alternatives.map(a => `<div class="alt-row">⇢ ${TP.t('alt.title')}: <b>${esc(a.name || TP.nav.fmtLatLng(a))}</b> · ${nm(a.dist)} · ${fmtDeg(a.brg)} · ${fmtDur(a.hours)} <button class="icon-btn" data-a="delAlt" data-wp="${w[s.to].id}" data-alt="${a.id}" title="${TP.t('act.delete')}">✕</button></div>`).join('')}</div>` : ''}
@@ -284,6 +328,7 @@
       else if (wx.error) wxLine = `${TP.t('wx.error')}: ${esc(wx.error)}`;
       else if (wx.legs.length) { const r0 = wx.legs.find(r => r && r.ts); wxLine = r0 ? TP.t('wx.asOf', { t: TP.util.fmtDateTime(new Date(r0.ts)) }) + (r0.stale ? ` (${TP.t('wx.stale')})` : '') : TP.t('wx.noData'); }
     }
+    const hzLine = A.hazardStatus ? A.hazardStatus(t) : '';
     el.innerHTML = `
       <div class="row"><input type="text" class="grow" id="tripName" value="${esc(t.name)}" style="font-weight:700;font-size:15px"></div>
       <div class="grid2" style="margin-top:8px">
@@ -307,6 +352,7 @@
         <button class="btn sm danger" data-a="clear">${TP.t('trip.clear')}</button>
       </div>
       ${wxLine ? `<p class="small muted wxline">${wxLine}</p>` : ''}
+      ${hzLine ? `<p class="small muted wxline hzline">${hzLine}</p>` : ''}
       ${list}
       <h3 style="margin-top:16px">${TP.t('trip.notes')}</h3>
       <textarea id="tripNotes" placeholder="${TP.t('trip.notesPh')}">${esc(t.notes || '')}</textarea>`;
@@ -348,6 +394,10 @@
         if (wind) extra += ` · <span class="wind-chip" title="${TP.t('wx.gusts')} ${fmtNum(wind.gust || 0, 0)} kn"><i style="transform:rotate(${wind.dir + 180}deg)">↑</i>${fmtNum(wind.speed, 0)} kn</span>`;
         if (cur && Math.abs(cur.along) >= 0.2) extra += ` · ${TP.t('wx.current')} ${cur.along > 0 ? '+' : ''}${fmtNum(cur.along)} kn`;
         if (up) extra += ` · <b class="upwind">${TP.t('wx.upwind')}</b>`;
+        let tk = 0; const lk = [];
+        for (let k = i; k < j; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tk += n.extraNm; if (n.type === 'lock') lk.push(n); });
+        if (tk >= 0.1) extra += ` · <span title="${TP.t('dep.tackHint')}">↯ +${nm(tk)}</span>`;
+        lk.forEach(n => { extra += ` · <span class="lock-chip" title="${esc(n.name || '')}">🔒 ${fmtDur((n.passMin + n.waitMin) / 60)}${n.waitMin ? ` (${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)})` : ''}${n.unknown ? '?' : ''}</span>`; });
         if (land) extra += ` · <b class="upwind">⚠ ${TP.t('route.overLand')}</b> <button class="btn sm" data-a="reroute" data-i="${i}" data-j="${j}">${TP.t('route.retry')}</button>`;
         h += `<div class="leg"><span>${nm(dist)} · ${single ? fmtDeg(c.legs[i].brg) : TP.t('route.via', { n: j - i - 1 })} · ${fmtDur(hours)}${extra}</span></div>`;
       }
@@ -379,7 +429,7 @@
     switch (a) {
       case 'route': A.setMode(S.mode === 'route' ? null : 'route'); break;
       case 'fit': A.fitTrip(); break;
-      case 'check': checkWholeRoute(); break;
+      case 'check': checkWholeRoute().then(() => A.analyzeHazards && A.analyzeHazards(false)); break;
       case 'wx': wx.key = null; loadWx(); break;
       case 'reverse': w.reverse(); w.forEach(p => (p.alternatives = [])); A.changed(); break;
       case 'print': printTrip(t); break;
@@ -412,11 +462,48 @@
       case 'addAlt': startAltPick(b.dataset.wp); toast(TP.t('alt.banner')); break;
       case 'delAlt': { const p = w.find(x => x.id === b.dataset.wp); p.alternatives = p.alternatives.filter(x => x.id !== b.dataset.alt); A.changed(); break; }
       case 'tides': showTides(t, +b.dataset.s); break;
+      case 'bestDep': bestDeparture(t, +b.dataset.s); break;
+      case 'unfixDep': w[+b.dataset.i].etd = null; A.changed(); break;
     }
   });
   A.fitTrip = () => { const t = St.active(); if (t && t.waypoints.length) map.fitBounds(L.latLngBounds(t.waypoints.map(p => [p.lat, p.lng])).pad(0.15), { maxZoom: 13 }); };
 
   /* ======================= Gezeiten ======================= */
+  /* ======================= Beste Abfahrtszeit ======================= */
+  const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  async function bestDeparture(t, si) {
+    const c = baseTrip(t), s = c.stages[si]; if (!s) return;
+    const boat = boatOf(t);
+    const legs = []; for (let k = s.from; k < s.to; k++) { const l = c.legs[k]; legs.push({ a: t.waypoints[k], b: t.waypoints[k + 1], course: l.brg, dist: l.dist, start: l.start, end: l.end, speed: l.speed, motor: l.motor }); }
+    // Suchfenster: frühestens Ankunft am Etappenstart (bzw. jetzt), bis 2 Tage danach
+    const earliest = new Date(Math.max(Date.now(), si > 0 && c.eta[s.from] ? +c.eta[s.from] : 0));
+    earliest.setMinutes(0, 0, 0); earliest.setHours(earliest.getHours() + 1);
+    const base = si === 0 ? new Date(Math.max(+earliest, +new Date(t.departure) - 24 * 3600e3)) : earliest;
+    let res = null, form = null;
+    const busy = A.busy(TP.t('dep.searching'));
+    try { res = await TP.wx.bestDeparture(legs, { from: base, to: new Date(+base + 48 * 3600e3), stepH: 1, speed: s.speed, motor: s.motor, tackAngle: +boat.tackAngle || 45, signal: busy.signal }); }
+    catch (e) { if (e.name !== 'AbortError') toast(TP.t('wx.error') + ': ' + e.message); }
+    finally { busy.done(); }
+    if (!res) return;
+    await A.dialog({
+      title: `${TP.t('dep.best')} · ${TP.t('trip.day')} ${si + 1}`, cancel: null, ok: TP.t('act.close'), wide: true,
+      body: `<p class="small muted">${TP.t('dep.intro', { from: esc(t.waypoints[s.from].name || TP.nav.fmtLatLng(t.waypoints[s.from])), to: esc(t.waypoints[s.to].name || TP.nav.fmtLatLng(t.waypoints[s.to])) })}</p>
+        <div class="dep-list">${TP.wx.departureListHtml(res, { limit: 8 })}</div><p class="small muted">${TP.t('dep.disclaimer')}</p>`,
+      onOpen: f => {
+        form = f;
+        f.querySelectorAll('.tp-wx-dep li').forEach((li, k) => {
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm primary'; btn.textContent = TP.t('dep.use');
+          btn.onclick = () => {
+            const o = res.options[k]; if (!o) return;
+            if (si === 0) t.departure = isoLocal(o.dep); else t.waypoints[s.from].etd = isoLocal(o.dep);
+            A.changed(); toast(TP.t('dep.set', { t: TP.util.fmtDateTime(o.dep) })); f.closest('dialog').close();
+          };
+          li.appendChild(btn);
+        });
+      },
+    });
+  }
+
   async function showTides(t, si) {
     const c = St.computeTrip(t), s = c.stages[si], w = t.waypoints;
     const from = new Date(s.etd.getTime() - 6 * 3600e3), to = new Date(s.eta.getTime() + 6 * 3600e3);
@@ -495,7 +582,11 @@ ${rtepts}
         const r = wx.legs[i];
         legs.push(`<tr><td>${w[i].auto ? '↳' : nums[i]} → ${w[i + 1].auto ? '↳' : nums[i + 1]}</td><td>${esc(w[i].name || '')} → ${esc(w[i + 1].name || '')}</td><td>${fmtDeg(c.legs[i].brg)}</td><td>${nm(c.legs[i].dist)}</td><td>${fmtTime(c.legs[i].end)}</td><td>${r && r.wind ? `${fmtNum(r.wind.speed, 0)} kn ${fmtDeg(r.wind.dir)}${isUpwind(r) ? ' ⚠' : ''}` : ''}</td></tr>`);
       }
-      const warn = [s.darkArrival ? `🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}` : '', s.darkDeparture ? `🌙 ${TP.t('sun.darkDep', { t: fmtTime(s.sun.start.sunrise) })}` : ''].filter(Boolean).join(' · ');
+      const hzTxt = (A.hz && A.hz.result && A.hz.sig === wpSig(t) ? (A.hz.result.issues || []) : []).filter(x => x.legIndex >= s.from && x.legIndex < s.to && x.type !== 'lock' && x.severity !== 'info').map(x => `${x.severity === 'block' ? '⛔' : '⚠'} ${esc(x.title)}`);
+      const notes = []; for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => notes.push(n));
+      const tk = notes.filter(n => n.type === 'tack').reduce((a, n) => a + n.extraNm, 0), lk = notes.filter(n => n.type === 'lock');
+      const warn = [s.darkArrival ? `🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}` : '', s.darkDeparture ? `🌙 ${TP.t('sun.darkDep', { t: fmtTime(s.sun.start.sunrise) })}` : '',
+        tk >= 0.1 ? `↯ ${TP.t('dep.tackStage', { nm: fmtNum(tk) })}` : '', ...lk.map(n => `🔒 ${esc(n.name || '')} ${fmtDur((n.passMin + n.waitMin) / 60)}`), ...hzTxt].filter(Boolean).join(' · ');
       return `<section class="stage"><h2>${TP.t('trip.day')} ${si + 1} – ${fmtDate(s.etd)}: ${esc(w[s.from].name || 'WP ' + nums[s.from])} → ${esc(w[s.to].name || 'WP ' + nums[s.to])}</h2>
         <p>${nm(s.dist)} · ${fmtDur(s.hours)} · ${TP.t('trip.dep')} ${fmtTime(s.etd)} · ${TP.t('trip.arr')} ${fmtTime(s.eta)} · Ø ${fmtNum(s.speed)} kn${s.motor ? ' · ' + TP.t('wp.motorShort') : ''}${w[s.to].stay ? ` · ${w[s.to].stay} ${TP.t('print.layDays')}` : ''}${s.cost ? ` · ${fmtMoney(s.cost, t.currency)}` : ''}</p>
         ${warn ? `<p class="warn">${warn}</p>` : ''}
@@ -503,6 +594,14 @@ ${rtepts}
         <table><tr><th>#</th><th>${TP.t('print.fromTo')}</th><th>${TP.t('print.course')}</th><th>${TP.t('print.dist')}</th><th>ETA</th><th>${TP.t('wx.wind')}</th></tr>${legs.join('')}</table>
         ${s.alternatives.length ? `<p>${TP.t('alt.title')}: ${s.alternatives.map(a => `${esc(a.name || TP.nav.fmtLatLng(a))} (${nm(a.dist)}, ${fmtDeg(a.brg)})`).join('; ')}</p>` : ''}</section>`;
     }).join('');
+    // Wachplan & Kassenbuch
+    const wp = St.watchPlan(t, c), gName = g => String.fromCharCode(65 + g);
+    const watchHtml = wp.stages.length ? `<section class="stage"><h2>${TP.t('watch.title')}</h2><p>${wp.groups.map((g, i) => `<b>${TP.t('watch.group')} ${gName(i)}</b>: ${esc(g.join(', '))}`).join(' · ')}</p>
+      <table>${wp.stages.map(x => x.blocks.map(b => `<tr><td>${TP.t('trip.day')} ${x.stage + 1}</td><td>${fmtDate(b.start).split(',')[0]} ${fmtTime(b.start)}–${fmtTime(b.end)}</td><td><b>${gName(b.group)}</b> ${esc(wp.groups[b.group].join(', '))}</td></tr>`).join('')).join('')}</table></section>` : '';
+    const st = (t.members || []).length ? St.settle(t) : null, mName = id => esc(((t.members || []).find(m => m.id === id) || {}).name || '?');
+    const cashHtml = st && st.rows.some(r => r.paid) ? `<section class="stage"><h2>${TP.t('cash.title')}</h2><table><tr><th>${TP.t('cash.member')}</th><th>${TP.t('cash.paid')}</th><th>${TP.t('cash.share')}</th><th>${TP.t('cash.balance')}</th></tr>
+      ${st.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${fmtMoney(r.paid, t.currency)}</td><td>${fmtMoney(r.share, t.currency)}</td><td>${fmtMoney(r.balance, t.currency)}</td></tr>`).join('')}</table>
+      ${st.transfers.length ? `<p>${st.transfers.map(x => TP.t('cash.pays', { from: mName(x.from), to: mName(x.to), amount: fmtMoney(x.amount, t.currency) })).join('<br>')}</p>` : ''}</section>` : '';
     const wps = w.map((p, i) => p.auto ? '' : `<tr><td>${nums[i]}</td><td>${esc(p.name || '')}</td><td style="font-family:monospace">${TP.nav.fmtLatLng(p)}</td><td>${esc(p.notes || '')}</td></tr>`).join('');
     win.document.open();
     win.document.write(`<!doctype html><html lang="${TP.i18n.lang}"><head><meta charset="utf-8"><title>${esc(t.name)}</title><style>
@@ -512,7 +611,7 @@ ${rtepts}
       .sum{color:#555}.warn{color:#b26a00}.foot{font-size:11px;color:#777;margin-top:24px}pre{white-space:pre-wrap;font-family:inherit}</style></head><body>
       <h1>${esc(t.name)}</h1><div class="sum">${nm(c.total)} · ${c.stages.length} ${TP.t('print.stages')} · ${c.days} ${TP.t('print.days')} · Ø ${fmtNum(+t.speed)} kn${c.totalCosts ? ` · ${TP.t('cost.total')} ${fmtMoney(c.totalCosts, t.currency)} (${fmtMoney(c.perPerson, t.currency)} ${TP.t('cost.pp')})` : ''}</div>
       ${overview ? `<img class="map" src="${overview}">` : ''}
-      ${t.notes ? `<pre>${esc(t.notes)}</pre>` : ''}${rows}<section class="stage"><h2>${TP.t('print.wpList')}</h2><table><tr><th>#</th><th>${TP.t('f.name')}</th><th>${TP.t('f.position')}</th><th>${TP.t('f.notes')}</th></tr>${wps}</table></section>
+      ${t.notes ? `<pre>${esc(t.notes)}</pre>` : ''}${rows}${watchHtml}${cashHtml}<section class="stage"><h2>${TP.t('print.wpList')}</h2><table><tr><th>#</th><th>${TP.t('f.name')}</th><th>${TP.t('f.position')}</th><th>${TP.t('f.notes')}</th></tr>${wps}</table></section>
       <p class="foot">${TP.t('print.disclaimer')}</p><script>setTimeout(()=>print(),500)<\/script></body></html>`);
     win.document.close();
   }
@@ -524,6 +623,12 @@ ${rtepts}
 
   TP.i18n.add({
     de: {
+      'dep.best': 'Beste Abfahrt', 'dep.fixed': 'Abfahrt fest {t}', 'dep.unfix': 'Feste Abfahrt aufheben (wieder Tagesbeginn)', 'dep.searching': 'Suche beste Abfahrtszeit …',
+      'dep.intro': 'Abfahrtszeiten für {from} → {to} in den nächsten 48 Stunden, bewertet nach Wind, Böen, Am-Wind-Anteil, Kreuzschlägen und Tageslicht.',
+      'dep.disclaimer': 'Modellvorhersage (Open-Meteo), Kreuzen und Bootsgeschwindigkeit grob geschätzt. Eigene Wetterberichte beachten.',
+      'dep.use': 'Übernehmen', 'dep.set': 'Abfahrt auf {t} gesetzt', 'dep.tackStage': 'Kreuzen: ca. +{nm} sm Mehrweg (in der Zeit berücksichtigt)',
+      'dep.tackHint': 'Mehrweg durch Kreuzen gegen den Wind (Wendewinkel aus den Bootsdaten)',
+      'hzui.locksStage': '{n} Schleuse(n): ca. {t} inkl. Wartezeit', 'hzui.wait': 'Warten',
       'trip.none': 'Noch kein Törn ausgewählt.', 'trip.create': 'Neuen Törn anlegen', 'trip.new': 'Neuer Törn',
       'trip.emptyHint': 'Aktiviere <b>Route planen</b> (Stecknadel rechts) und klicke in die Karte. Ein Klick auf einen Hafen oder Ankerplatz übernimmt ihn als Etappenziel. Führt eine Strecke über Land, wird eine Umfahrung vorgeschlagen.',
       'trip.addMore': 'Setze einen weiteren Wegpunkt.', 'trip.day': 'Tag', 'trip.departure': 'Abfahrt', 'trip.speed': 'Ø Fahrt über Grund (kn)', 'trip.dayStart': 'Tägliche Abfahrt',
@@ -538,7 +643,7 @@ ${rtepts}
       'route.banner': 'Route planen: Klick = Wegpunkt · Klick auf Linie = einfügen · Ziehen = verschieben', 'route.overLand': 'Strecke führt über Land',
       'route.computing': 'Umfahrung wird berechnet …', 'route.found': 'Route um Land gefunden: {n} Zwischenpunkte, {d} sm', 'route.failTitle': 'Keine Wasserroute gefunden',
       'route.fail': 'Zwischen diesen Punkten wurde keine Route auf dem Wasser gefunden.', 'route.failHint': 'Die Strecke bleibt rot markiert. Setze Zwischenpunkte oder prüfe, ob beide Punkte im Wasser liegen. Ohne Internet funktioniert das nur in heruntergeladenen Gebieten (Offline → Routing-Daten).',
-      'route.noData': 'Keine Wasserdaten für dieses Gebiet (offline) – Landprüfung übersprungen', 'route.check': 'Route auf Land prüfen', 'route.checkedOk': 'Alle Strecken liegen auf dem Wasser',
+      'route.noData': 'Keine Wasserdaten für dieses Gebiet (offline) – Landprüfung übersprungen', 'route.check': 'Route prüfen (Land, Brücken, Tiefe …)', 'route.checkedOk': 'Alle Strecken liegen auf dem Wasser',
       'route.checkedWarn': '{n} Strecke(n) führen weiter über Land', 'route.autoPoints': '{n} Umfahrungspunkte', 'route.removeAuto': 'Umfahrung entfernen', 'route.retry': 'Erneut versuchen', 'route.via': 'über {n} Punkte',
       'alt.title': 'Ausweichhafen', 'alt.banner': 'Ausweichhafen: in die Karte klicken', 'alt.added': 'Ausweichhafen hinzugefügt', 'alt.noStages': 'Der Törn hat noch keine Etappen', 'alt.forStage': 'Für Etappe',
       'sun.darkArr': 'Ankunft nach Sonnenuntergang ({t})', 'sun.darkDep': 'Abfahrt vor Sonnenaufgang ({t})',
@@ -551,6 +656,12 @@ ${rtepts}
       'print.disclaimer': 'Kurse rechtweisend (Loxodrome), ohne Missweisung, Strom und Abdrift. Wetter/Gezeiten: Modelldaten. Nicht zur Navigation geeignet – amtliche Seekarten verwenden.',
     },
     en: {
+      'dep.best': 'Best departure', 'dep.fixed': 'Departure fixed {t}', 'dep.unfix': 'Remove fixed departure (back to day start)', 'dep.searching': 'Searching best departure time …',
+      'dep.intro': 'Departure times for {from} → {to} over the next 48 hours, rated by wind, gusts, upwind share, tacking and daylight.',
+      'dep.disclaimer': 'Model forecast (Open-Meteo); tacking and boat speed are rough estimates. Check official forecasts.',
+      'dep.use': 'Use', 'dep.set': 'Departure set to {t}', 'dep.tackStage': 'Tacking: approx. +{nm} nm extra distance (included in times)',
+      'dep.tackHint': 'Extra distance from beating to windward (tacking angle from boat data)',
+      'hzui.locksStage': '{n} lock(s): approx. {t} incl. waiting', 'hzui.wait': 'wait',
       'trip.none': 'No trip selected yet.', 'trip.create': 'Create new trip', 'trip.new': 'New trip',
       'trip.emptyHint': 'Turn on <b>Plan route</b> (pin on the right) and click the map. Clicking a harbour or anchorage adds it as a stop. If a leg crosses land, a route around it is suggested.',
       'trip.addMore': 'Add another waypoint.', 'trip.day': 'Day', 'trip.departure': 'Departure', 'trip.speed': 'Avg. speed over ground (kn)', 'trip.dayStart': 'Daily departure',
@@ -565,7 +676,7 @@ ${rtepts}
       'route.banner': 'Plan route: click = waypoint · click line = insert · drag = move', 'route.overLand': 'Leg crosses land',
       'route.computing': 'Computing route around land …', 'route.found': 'Route around land found: {n} intermediate points, {d} nm', 'route.failTitle': 'No water route found',
       'route.fail': 'No route on the water was found between these points.', 'route.failHint': 'The leg stays marked red. Add intermediate points or check that both points are in the water. Offline this only works in downloaded areas (Offline → routing data).',
-      'route.noData': 'No water data for this area (offline) – land check skipped', 'route.check': 'Check route for land', 'route.checkedOk': 'All legs are on the water',
+      'route.noData': 'No water data for this area (offline) – land check skipped', 'route.check': 'Check route (land, bridges, depth …)', 'route.checkedOk': 'All legs are on the water',
       'route.checkedWarn': '{n} leg(s) still cross land', 'route.autoPoints': '{n} routing points', 'route.removeAuto': 'Remove detour', 'route.retry': 'Try again', 'route.via': 'via {n} points',
       'alt.title': 'Bail-out harbour', 'alt.banner': 'Bail-out harbour: click the map', 'alt.added': 'Bail-out harbour added', 'alt.noStages': 'The trip has no stages yet', 'alt.forStage': 'For stage',
       'sun.darkArr': 'Arrival after sunset ({t})', 'sun.darkDep': 'Departure before sunrise ({t})',

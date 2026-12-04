@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/osm.css">
 <link rel="stylesheet" href="css/weather.css">
+<link rel="stylesheet" href="css/hazards.css">
 </head>
 <body>
 <div id="app">
@@ -80,7 +81,7 @@
 
     <div id="settingsPanel" class="popover" hidden>
       <div class="pop-head"><span data-i18n="tb.settings">Einstellungen</span> <button class="icon-btn" data-close>✕</button></div>
-      <label class="fld"><span data-i18n="set.lang">Sprache</span><select id="setLang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+      <label class="fld"><span data-i18n="set.lang">Sprache</span><select id="setLang"><option value="de">Deutsch</option><option value="en">English</option><option value="hr">Hrvatski</option><option value="it">Italiano</option><option value="nl">Nederlands</option></select></label>
       <label class="fld" style="margin-top:8px"><span data-i18n="set.theme">Darstellung</span><select id="setTheme"><option value="light" data-i18n="set.theme.light">Hell</option><option value="dark" data-i18n="set.theme.dark">Dunkel</option><option value="night" data-i18n="set.theme.night">Nachtmodus (rot)</option></select></label>
       <label class="switch" style="margin-top:8px"><input type="checkbox" id="setAutoRoute"><span></span> <i data-i18n="set.autoroute">Land automatisch umfahren</i></label>
       <label class="fld"><span data-i18n="set.upwind">Am-Wind-Warnung unter (° zum Wind)</span><input type="number" id="setUpwind" min="20" max="90" step="5"></label>
@@ -109,8 +110,11 @@
 <script src="js/routing.js"></script>
 <script src="js/osm.js"></script>
 <script src="js/weather.js"></script>
+<script src="js/hazards.js"></script>
+<script src="js/i18n-more.js"></script>
 <script src="js/app.js"></script>
 <script src="js/ui-trip.js"></script>
+<script src="js/ui-hazards.js"></script>
 <script src="js/ui-plan.js"></script>
 <script src="js/ui-log.js"></script>
 <script src="js/ui-places.js"></script>

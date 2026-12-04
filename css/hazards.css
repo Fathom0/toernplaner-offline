@@ -1,0 +1,36 @@
+/* Törnplaner – Gefahren entlang der Route: Kartensymbole, Beschriftungen, Popups */
+.hz-marker { background: none; border: 0; }
+.hz-ic {
+  --hz: #ef6c00;
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--hz); color: #fff;
+  border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); flex: none;
+}
+.hz-ic svg { width: 14px; height: 14px; display: block; }
+.hz-ic-sm { width: 18px; height: 18px; border-width: 1.5px; }
+.hz-ic-sm svg { width: 11px; height: 11px; }
+.hz-ic.hz-sev-block { --hz: #c62828; }
+.hz-ic.hz-sev-warn { --hz: #ef6c00; }
+.hz-ic.hz-sev-info { --hz: #546e7a; }
+.hz-ic-lock { --hz: #0d7f6f; border-radius: 5px; border-color: #ffd54a; }
+.hz-ic-bridge { border-radius: 5px; }
+.hz-ic-depth.hz-sev-warn { --hz: #1565c0; border-color: #ffd54a; }
+.hz-marker:hover .hz-ic { transform: scale(1.15); }
+.hz-lbl {
+  position: absolute; left: 26px; top: 3px; white-space: nowrap; pointer-events: none;
+  font: 600 11px/16px system-ui, sans-serif; padding: 0 5px; border-radius: 8px;
+  background: rgba(255, 255, 255, .92); color: #263238; border: 1px solid rgba(0, 0, 0, .2);
+}
+.hz-lbl.hz-sev-block { color: #b71c1c; border-color: #c62828; }
+.hz-lbl.hz-sev-warn { color: #a84300; border-color: #ef6c00; }
+
+.hz-popup { min-width: 190px; max-width: 300px; font-size: 13px; }
+.hz-pop-kind { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted, #607d8b); margin-bottom: 3px; }
+.hz-pop-title { display: block; font-size: 14px; color: var(--text, #102a43); }
+.hz-pop-text { margin: 4px 0; line-height: 1.4; white-space: pre-line; }
+.hz-pop-meta { font-size: 11px; color: var(--muted, #607d8b); }
+.hz-sev-txt { font-weight: 600; }
+.hz-sev-txt.hz-sev-block { color: #c62828; }
+.hz-sev-txt.hz-sev-warn { color: #ef6c00; }
+.hz-sev-txt.hz-sev-info { color: inherit; }
+:root[data-theme="dark"] .hz-lbl, :root[data-theme="night"] .hz-lbl { background: rgba(30, 40, 48, .92); color: #eceff1; }

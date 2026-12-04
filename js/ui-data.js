@@ -97,7 +97,7 @@
   /* ======================= Offline-Downloads ======================= */
   const DL = { running: false, ctl: null, rect: null, rectLayer: null };
   const TILE_SRCS = ['sat', 'sea', 'labels', 'depth', 'osm'];
-  let form = { area: 'route', buffer: 3, zmin: 8, zmax: 14, src_sat: true, src_sea: true, src_labels: false, src_depth: false, routing: true, osm: true, osmDetails: false, wx: true };
+  let form = { area: 'route', buffer: 3, zmin: 8, zmax: 14, src_sat: true, src_sea: true, src_labels: false, src_depth: false, routing: true, osm: true, osmDetails: false, hz: true, wx: true };
 
   function boundsList(o) {
     if (o.area === 'route') { const t = St.active(); if (!t || !t.waypoints.length) return null; return TP.tiles.corridor(t.waypoints, +o.buffer || 3); }
@@ -124,6 +124,7 @@
     const parts = [`<b>${n.toLocaleString()} ${TP.t('off.tiles')}</b> (≈ ${fmtBytes(kb * 1024)})`];
     if (o.routing && TP.routing && TP.routing.estimateTiles) { try { parts.push(`${TP.routing.estimateTiles(bl).toLocaleString()} ${TP.t('off.routingTiles')}`); } catch { } }
     if (o.osm && TP.osm && TP.osm.estimateCells) { try { parts.push(`${TP.osm.estimateCells(bl)} ${TP.t('off.osmCells')}`); } catch { } }
+    if (o.hz && TP.hazards && TP.hazards.estimateCells) { try { parts.push(`${TP.hazards.estimateCells(bl)} ${TP.t('off.hzCells')}`); } catch { } }
     if (o.wx && TP.wx) parts.push(`${wxPoints(o, bl).length} ${TP.t('off.wxPoints')}`);
     el.innerHTML = parts.join(' · ') + (n > MAX_TILES ? `<br><b class="upwind">${TP.t('off.tooMany', { n: MAX_TILES.toLocaleString() })}</b>` : '');
   }
@@ -152,6 +153,7 @@
         ${chk('routing', TP.t('off.routing'), !TP.routing)}
         ${chk('osm', TP.t('off.osm'), !TP.osm)}
         <label class="small" style="padding-left:22px"><input type="checkbox" name="osmDetails" ${o.osmDetails ? 'checked' : ''} ${TP.osm ? '' : 'disabled'}> ${TP.t('off.osmDetails')}</label>
+        ${chk('hz', TP.t('off.hz'), !(TP.hazards && TP.hazards.downloadArea))}
         ${chk('wx', TP.t('off.wx'), !TP.wx)}
       </div>
       <div class="notice" id="dlEstimate" style="margin-top:8px">…</div>
@@ -167,6 +169,7 @@
     for (const k of TILE_SRCS) { const n = await TP.db.countPrefix('tiles', k + '/'); rows.push([TP.tiles.name(k), `${n.toLocaleString()} ${TP.t('off.tiles')}`, n ? `tiles:${k}` : '']); }
     const safe = async f => { try { return await f(); } catch { return null; } };
     if (TP.routing && TP.routing.stats) { const s = await safe(TP.routing.stats); if (s) rows.push([TP.t('off.routing'), `${(s.tiles || 0).toLocaleString()} ${TP.t('off.tiles')}${s.bytes ? ' · ' + fmtBytes(s.bytes) : ''}`, s.tiles ? 'routing' : '']); }
+    if (TP.hazards && TP.hazards.stats) { const s = await safe(TP.hazards.stats); if (s) rows.push([TP.t('off.hz'), `${s.cells || 0} ${TP.t('off.hzCells')}${s.depth ? ' · ' + s.depth + ' ' + TP.t('off.hzDepth') : ''}`, (s.cells || s.depth) ? 'hz' : '']); }
     if (TP.osm && TP.osm.stats) { const s = await safe(TP.osm.stats); if (s) rows.push([TP.t('off.osm'), `${s.cells || 0} ${TP.t('off.osmCells')} · ${s.details || 0} ${TP.t('off.details')} · ${s.images || 0} ${TP.t('off.images')}`, (s.cells || s.details) ? 'osm' : '']); }
     if (TP.wx && TP.wx.stats) { const s = await safe(TP.wx.stats); if (s) rows.push([TP.t('off.wx'), `${s.points || 0} ${TP.t('off.wxPoints')}${s.newest ? ' · ' + TP.util.fmtDateTime(new Date(s.newest)) : ''}`, s.points ? 'wx' : '']); }
     let est = ''; try { const e = await navigator.storage.estimate(); est = TP.t('off.usage', { u: fmtBytes(e.usage || 0), q: fmtBytes(e.quota || 0) }); } catch { }
@@ -190,6 +193,7 @@
         if (w.startsWith('tiles:')) { await TP.db.deletePrefix('tiles', w.slice(6) + '/'); A.redrawTiles(); }
         if (w === 'routing') await TP.routing.clear();
         if (w === 'osm') { await TP.osm.clear(); A.osmCtl && A.osmCtl.refresh(); }
+        if (w === 'hz') { await TP.hazards.clear(); }
         if (w === 'wx') await TP.wx.clear();
         stats(); break;
       }
@@ -218,6 +222,7 @@
     if (jobs.length) phases.push(['maps', async set => { const st = await TP.tiles.download(jobs, { signal, onProgress: (f, s) => set(f, `${s.got + s.skipped}/${s.total} · ${fmtBytes(s.bytes)}${s.failed ? ' · ' + TP.t('off.failed') + ' ' + s.failed : ''}`) }); return `${TP.t('off.maps')}: ${st.got} ${TP.t('off.new')}`; }]);
     if (o.routing && TP.routing) phases.push(['routing', async set => { const r = await TP.routing.downloadArea(bl, { signal, onProgress: (f, s) => set(typeof f === 'number' ? f : 0, typeof s === 'string' ? s : '') }); return `${TP.t('off.routing')}: ${r ? (r.fetched || 0) : 0} ${TP.t('off.new')}`; }]);
     if (o.osm && TP.osm) phases.push(['osm', async set => { const r = await TP.osm.downloadArea(bl, { withDetails: !!o.osmDetails, signal, onProgress: (f, s) => set(typeof f === 'number' ? f : 0, typeof s === 'string' ? s : '') }); return `${TP.t('off.osm')}: ${r ? (r.places || 0) : 0}`; }]);
+    if (o.hz && TP.hazards && TP.hazards.downloadArea) phases.push(['hz', async set => { const r = await TP.hazards.downloadArea(bl, { signal, onProgress: (f, s) => set(typeof f === 'number' ? f : 0, typeof s === 'string' ? s : '') }); return `${TP.t('off.hz')}: ${r ? (r.cells || 0) : 0}`; }]);
     if (o.wx && TP.wx) phases.push(['wx', async set => { const pts = wxPoints(o, bl); const r = await TP.wx.prefetch(pts, { signal, onProgress: p => set(p && p.total ? p.done / p.total : 0, p ? `${p.done}/${p.total}` : '') }); return `${TP.t('off.wx')}: ${r ? r.fetched + r.cached : 0}`; }]);
     const results = [];
     for (let i = 0; i < phases.length && !signal.aborted; i++) {
@@ -265,7 +270,7 @@
       'off.area': 'Gebiet', 'off.corridor': 'Korridor entlang der aktuellen Route', 'off.width': 'Breite links/rechts:', 'off.view': 'Aktueller Kartenausschnitt', 'off.rect': 'Eigenes Rechteck', 'off.draw': 'Auf Karte zeichnen', 'off.redraw': 'Neu zeichnen',
       'off.maps': 'Karten', 'off.osmPolicy': 'Massen-Download laut OSM-Richtlinie nicht erlaubt; wird beim Ansehen gespeichert', 'off.zoomFrom': 'Zoom von', 'off.zoomTo': 'bis',
       'off.zoomHint': 'Aktuelle Zoomstufe: {z}. Für Ansteuerungen/Buchten 15–16, Übersicht 8–12. Jede Stufe mehr ≈ 4× so viele Kacheln.',
-      'off.data': 'Weitere Daten', 'off.routing': 'Wasserflächen für Land-Umfahrung (Routing)', 'off.osm': 'Häfen, Ankerplätze, Schleusen (OSM)', 'off.osmDetails': 'inkl. Details & Bilder (langsamer)', 'off.wx': 'Wind, Strom & Gezeiten (Vorhersage)',
+      'off.data': 'Weitere Daten', 'off.routing': 'Wasserflächen für Land-Umfahrung (Routing)', 'off.osm': 'Häfen, Ankerplätze, Schleusen (OSM)', 'off.osmDetails': 'inkl. Details & Bilder (langsamer)', 'off.hz': 'Brücken, Sperrgebiete, Wasserstraßen (Revierprüfung)', 'off.hzCells': 'Prüfzellen', 'off.hzDepth': 'Tiefenprofile', 'off.phase.hz': 'Revierdaten', 'off.wx': 'Wind, Strom & Gezeiten (Vorhersage)',
       'off.start': 'Herunterladen', 'off.preview': 'Gebiet anzeigen', 'off.stored': 'Gespeicherte Daten', 'off.calc': 'Wird berechnet …', 'off.tiles': 'Kacheln', 'off.routingTiles': 'Routing-Kacheln', 'off.osmCells': 'Gebietszellen',
       'off.wxPoints': 'Wetterpunkte', 'off.details': 'Details', 'off.images': 'Bilder', 'off.tooMany': 'Zu viele Kacheln (max. {n}). Gebiet oder Zoom verkleinern.', 'off.drawFirst': 'Bitte zuerst ein Rechteck auf der Karte zeichnen.',
       'off.noRoute': 'Der aktuelle Törn hat noch keine Route.', 'off.zoomOrder': 'Start-Zoom muss ≤ End-Zoom sein.', 'off.noArea': 'Kein Gebiet ausgewählt', 'off.failed': 'Fehler', 'off.new': 'neu', 'off.error': 'Fehler',
@@ -284,7 +289,7 @@
       'off.area': 'Area', 'off.corridor': 'Corridor along the current route', 'off.width': 'Width each side:', 'off.view': 'Current map view', 'off.rect': 'Custom rectangle', 'off.draw': 'Draw on map', 'off.redraw': 'Redraw',
       'off.maps': 'Maps', 'off.osmPolicy': 'bulk download not allowed by OSM policy; stored while viewing', 'off.zoomFrom': 'Zoom from', 'off.zoomTo': 'to',
       'off.zoomHint': 'Current zoom: {z}. For approaches/bays use 15–16, overview 8–12. Each level ≈ 4× as many tiles.',
-      'off.data': 'More data', 'off.routing': 'Water areas for routing around land', 'off.osm': 'Harbours, anchorages, locks (OSM)', 'off.osmDetails': 'incl. details & photos (slower)', 'off.wx': 'Wind, current & tides (forecast)',
+      'off.data': 'More data', 'off.routing': 'Water areas for routing around land', 'off.osm': 'Harbours, anchorages, locks (OSM)', 'off.osmDetails': 'incl. details & photos (slower)', 'off.hz': 'Bridges, restricted areas, waterways (route check)', 'off.hzCells': 'check cells', 'off.hzDepth': 'depth profiles', 'off.phase.hz': 'Route-check data', 'off.wx': 'Wind, current & tides (forecast)',
       'off.start': 'Download', 'off.preview': 'Show area', 'off.stored': 'Stored data', 'off.calc': 'Calculating …', 'off.tiles': 'tiles', 'off.routingTiles': 'routing tiles', 'off.osmCells': 'area cells',
       'off.wxPoints': 'weather points', 'off.details': 'details', 'off.images': 'images', 'off.tooMany': 'Too many tiles (max. {n}). Reduce area or zoom.', 'off.drawFirst': 'Please draw a rectangle on the map first.',
       'off.noRoute': 'The current trip has no route yet.', 'off.zoomOrder': 'Start zoom must be ≤ end zoom.', 'off.noArea': 'No area selected', 'off.failed': 'failed', 'off.new': 'new', 'off.error': 'error',

@@ -140,6 +140,30 @@
     T.ok(TP.routing.MAX_NM > 100);
   });
 
+  T.test('routing: Sperrkreise (opts.avoid) wirken wie Land', async () => {
+    // Raster ~10 m/Zelle bei Berlin; zwei Kanäle (oben kurz, unten länger) zwischen zwei Becken
+    const lat0 = 52.51, lng0 = 13.39, s = (21638.8 * Math.cos(lat0 * Math.PI / 180)) / (10 / 1852);
+    const mk = () => Object.assign(gridFrom(100, 44, (x, y) => !(x < 6 || x >= 94 || (y >= 5 && y <= 8) || (y >= 34 && y <= 37))),
+      { x0: RI.lng2n(lng0), y0: RI.lat2n(lat0), s });
+    const ll = (G, x, y) => RI.toLL(G, [x, y]);
+    const G0 = mk();
+    const r0 = await RI.solveGrid(G0, [3, 20], [97, 20], { clrU: 3 });
+    T.ok(r0.ok && r0.pts.some(p => p[1] < 10), 'ohne Sperre: oberer Kanal');
+    const G1 = mk(), c = ll(G1, 50, 6.5);
+    T.eq(RI.applyAvoid(G1, [{ lat: c.lat, lng: c.lng, radiusM: 30 }], []), 1, 'ein Kreis');
+    T.eq(G1.mask[6 * 100 + 50], 0, 'Mitte gesperrt'); T.eq(G1.mask[6 * 100 + 60], 1, 'außerhalb frei');
+    const r1 = await RI.solveGrid(G1, [3, 20], [97, 20], { clrU: 3 });
+    T.ok(r1.ok && r1.pts.some(p => p[1] > 30) && !r1.pts.some(p => p[1] < 10 && p[0] > 10 && p[0] < 90), 'Umweg über den unteren Kanal');
+    const G2 = mk(), d = ll(G2, 50, 35.5);
+    RI.applyAvoid(G2, [{ lat: c.lat, lng: c.lng, radiusM: 30 }, { lat: d.lat, lng: d.lng, radiusM: 30 }], []);
+    const r2 = await RI.solveGrid(G2, [3, 20], [97, 20], { clrU: 3 });
+    T.ok(!r2.ok && r2.reason === 'nopath', 'beide gesperrt → kein Pfad');
+    // Kreis um den Startpunkt wird ignoriert; winziger Radius sperrt mindestens die Zelle
+    const G3 = mk(), st = ll(G3, 3, 20), e = ll(G3, 70.5, 6.5);
+    T.eq(RI.applyAvoid(G3, [{ lat: st.lat, lng: st.lng, radiusM: 100 }, { lat: e.lat, lng: e.lng, radiusM: 1 }], [st]), 1, 'Start-Kreis übergangen');
+    T.eq(G3.mask[20 * 100 + 3], 1, 'Start frei'); T.eq(G3.mask[6 * 100 + 70], 0, 'Mittelpunktzelle gesperrt');
+  });
+
   /* ---------------- Online ---------------- */
   const onWater = async path => {
     let bad = 0;

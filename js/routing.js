@@ -358,8 +358,34 @@
     return { ok: true, pts, snappedStart: !sIn, snappedEnd: !eIn, cells };
   }
 
+  /**
+   * Sperrkreise (opts.avoid) als Land ins Raster eintragen: [{lat,lng,radiusM}].
+   * Kreise, die einen der Punkte in `keep` (Start/Ziel) enthalten, werden übergangen, damit Start/Ziel erreichbar bleiben.
+   * Mindestens die Zelle mit dem Mittelpunkt wird gesperrt. → Anzahl gesperrter Kreise
+   */
+  function applyAvoid(G, avoid, keep) {
+    if (!avoid || !avoid.length || !G.mask) return 0;
+    const { W, H, mask } = G; let n = 0;
+    for (const c of avoid) {
+      if (!c || !isFinite(c.lat) || !isFinite(c.lng)) continue;
+      const r = Math.max(1, +c.radiusM || 50);
+      if (keep && keep.some(p => p && TP.nav.gcDist(p, c) * 1852 < r)) continue;
+      const rc = (r / 1852) / (nmPerUnit(c.lat) / G.s);   // Radius in Zellen
+      const [cx, cy] = toCell(G, c);
+      if (cx + rc < 0 || cy + rc < 0 || cx - rc >= W || cy - rc >= H) continue;
+      for (let y = Math.max(0, Math.floor(cy - rc)); y <= Math.min(H - 1, Math.floor(cy + rc)); y++)
+        for (let x = Math.max(0, Math.floor(cx - rc)); x <= Math.min(W - 1, Math.floor(cx + rc)); x++)
+          if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= rc * rc) mask[y * W + x] = 0;
+      const ix = Math.floor(cx), iy = Math.floor(cy);
+      if (ix >= 0 && iy >= 0 && ix < W && iy < H) mask[iy * W + ix] = 0;
+      n++;
+    }
+    G.avoided = n;
+    return n;
+  }
+
   /* ---------------- Rasteraufbau aus Kacheln ---------------- */
-  async function buildGrid(bb, dz, maxCells, { signal, onProg } = {}) {
+  async function buildGrid(bb, dz, maxCells, { signal, onProg, avoid, keep } = {}) {
     const wn = bb.x1 - bb.x0, hn = bb.y1 - bb.y0;
     const s = Math.min(256 * 2 ** (dz + 2), Math.sqrt(maxCells / (wn * hn)));
     const G = { x0: bb.x0, y0: bb.y0, s, W: Math.max(4, Math.ceil(wn * s)), H: Math.max(4, Math.ceil(hn * s)), dz };
@@ -376,6 +402,7 @@
     checkAbort(signal);
     G.missing = missing; G.total = list.length;
     rasterize(G, tiles, 2.2);
+    if (avoid && avoid.length) applyAvoid(G, avoid, keep);
     distanceTransform(G);
     return G;
   }
@@ -409,7 +436,7 @@
     /** ein Versuch: Raster bauen und suchen → {res, G} | null (keine Daten) */
     const run = async (A, base, span) => {
       const G = await buildGrid(A.bb, A.z, MAX_CELLS, {
-        signal, onProg: (f, n, total) => prog(base + span * 0.5 * f, TP.t('routing.progTiles', { n, total })),
+        signal, avoid: opts.avoid, keep: [a, b], onProg: (f, n, total) => prog(base + span * 0.5 * f, TP.t('routing.progTiles', { n, total })),
       });
       if (G.missing === G.total) { anyMissing = true; return null; }
       if (G.missing) anyMissing = true;
@@ -479,6 +506,8 @@
 
   /**
    * Route über Wasser von a nach b.
+   * opts: {onProgress(f,text), signal, clearanceNm, avoid:[{lat,lng,radiusM}]} – avoid-Kreise werden wie Land behandelt
+   *       (z. B. zu niedrige feste Brücken, gesperrte Wasserstraßen aus TP.hazards.analyze().avoid).
    * → {ok:true, path:[{lat,lng}…], dist, zoom} | {ok:false, code:'no-path'|'no-data'|'too-far'|'aborted', message}
    * Danach Feinprüfung: Segmente, die mit feineren Daten doch Land schneiden (kleine Inseln, Hafeneinfahrten),
    * werden lokal neu geroutet.
@@ -499,8 +528,8 @@
           if (!done.has(k) && out.length < 120) {
             done.add(k);
             const zc = pickZoom(padBB(p, q, 0.2), 16, 6);
-            if (zc > res.zoom && await R.legCrossesLand(p, q, { signal: opts.signal }) === true)
-              sub = await routeCore(p, q, { signal: opts.signal, clearanceNm: opts.clearanceNm, minZ: zc });
+            if (zc > res.zoom && await R.legCrossesLand(p, q, { signal: opts.signal, avoid: opts.avoid }) === true)
+              sub = await routeCore(p, q, { signal: opts.signal, clearanceNm: opts.clearanceNm, minZ: zc, avoid: opts.avoid });
           }
           if (sub && sub.ok && sub.path.length > 2) { for (const pt of sub.path.slice(1)) out.push(pt); any = true; }
           else { out.push(q); done.add(k); }
@@ -520,13 +549,14 @@
   /**
    * Führt die gerade Strecke a→b über Land? true/false; null = keine Daten.
    * Die Enden (Steg, Hafenmauer) werden auf ~0,05 sm nicht geprüft.
+   * opts.avoid: Sperrkreise zählen wie Land (Kreise um a oder b werden ignoriert).
    */
   R.legCrossesLand = async (a, b, opts = {}) => {
     const D = TP.nav.rhumb(a, b).dist; if (D < 1e-4) return false;
     const bb = padBB(a, b, Math.max(0.05 * D, 0.2));
     let z = pickZoom(bb, 16, 6); if (z < 0) z = 6;
     let G;
-    try { G = await buildGrid(bb, z, 1000000, { signal: opts.signal }); } catch (e) { if (e instanceof Aborted) return null; throw e; }
+    try { G = await buildGrid(bb, z, 1000000, { signal: opts.signal, avoid: opts.avoid, keep: [a, b] }); } catch (e) { if (e instanceof Aborted) return null; throw e; }
     if (G.missing) return null;
     const p = toCell(G, a), q = toCell(G, b);
     const lat = (a.lat + b.lat) / 2, cellNm = nmPerUnit(lat) / G.s;
@@ -585,5 +615,5 @@
   R.clear = async () => { lru.clear(); try { await TP.db.clear('vt'); } catch { } };
 
   /* intern, für Tests */
-  R._ = { lng2n, lat2n, n2lng, n2lat, rasterize, distanceTransform, astar, smooth, los, snap, solveGrid, buildGrid, pickZoom, tileRange, padBB, toCell, toLL };
+  R._ = { lng2n, lat2n, n2lng, n2lat, rasterize, distanceTransform, applyAvoid, astar, smooth, los, snap, solveGrid, buildGrid, pickZoom, tileRange, padBB, toCell, toLL };
 })(window.TP);

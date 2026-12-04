@@ -39,7 +39,18 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 - Pro Etappe: eigene Ø-Fahrt, Motorfahrt, Liegegebühr, **Ausweichhäfen**.
 - Pro Schlag: Distanz (sm), rechtweisender Kurs, Dauer, **Wind** (Richtung/Stärke), **Strom** (mitlaufend/gegenan) und **Am-Wind-Warnung**.
 - **Tageslicht-Check**: Warnung bei Abfahrt vor Sonnenaufgang oder Ankunft nach Sonnenuntergang.
+- **Kreuzschläge**: Am-Wind-Schläge werden um den Mehrweg beim Kreuzen verlängert (Wendewinkel aus den Bootsdaten).
+- **Beste Abfahrt**: je Etappe die besten Abfahrtszeiten der nächsten 48 h nach Wind, Böen, Am-Wind-Anteil und Tageslicht – per Klick übernehmen.
 - **Gezeiten**: Wasserstandskurve mit Hoch-/Niedrigwasser für Abfahrt und Ziel jeder Etappe (Modelldaten, keine amtlichen Tafeln).
+
+### Revierprüfung (Binnen & See)
+„Route prüfen“ (oder automatisch nach Änderungen) sucht entlang der Route:
+- **Brücken** mit Durchfahrtshöhe unter der Masthöhe (feste sperren, bewegliche mit Öffnungszeiten),
+- **nicht schiffbare Wasserstraßen** bzw. zu wenig Tiefgang/Breite/Länge laut OSM,
+- **Schleusen** – Durchfahrt und Wartezeit laut Öffnungszeiten fließen in die Etappenzeit ein,
+- **Sperr-, Natur- und militärische Schutzgebiete**,
+- **Mindesttiefe** aus Bathymetrie (Europa, grob) gegen Tiefgang + Sicherheit.
+Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Etappe, auf der Karte und im Ausdruck. Daten aus OSM/OpenSeaMap/EMODnet – **ohne Gewähr**, amtliche Karten und Bekanntmachungen haben Vorrang.
 
 ### Häfen, Ankerplätze & Schleusen
 - Erscheinen ab Zoomstufe 9 auf der Karte. Klick → **„Zur Route“** oder **„Infos“**.
@@ -52,6 +63,9 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 - GPX-Import/-Export.
 
 ### Planung
+- **Boot**: Länge, Breite, Tiefgang, Masthöhe, Sicherheit unter dem Kiel, Wendewinkel.
+- **Crew & Kassenbuch**: wer hat was bezahlt, Saldo je Person, Ausgleichszahlungen.
+- **Wachplan** für Nachtfahrten (oder rund um die Uhr) mit rotierenden Wachen.
 - **Kosten**: Liegegebühren je Etappenziel, weitere Ausgaben nach Kategorie, Summe und **Betrag pro Person**, Dieselschätzung für Motoretappen.
 - **Checklisten** mit Vorlagen (Charterübernahme, Sicherheitseinweisung, Proviant, Vor dem Ablegen) oder eigene Listen.
 
@@ -74,7 +88,7 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 - **JSON-Sicherung** (optional inkl. Fotos).
 
 ### Bedienung
-- Deutsch/Englisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
+- Deutsch, Englisch, Kroatisch, Italienisch, Niederländisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
 - GPS-Position mit Fahrt über Grund.
 
 ## Projektstruktur
@@ -89,10 +103,13 @@ js/state.js                 Datenmodell, Migration, Etappenberechnung, Undo/Redo
 js/tiles.js                 Rasterkacheln, Offline-Cache, Gebiets-Download, Kartenbild für Druck
 js/mvt.js, js/routing.js    Vektorkachel-Decoder, Wasser-Routing (Land-Umfahrung)
 js/osm.js                   Häfen/Ankerplätze/Schleusen aus OSM, Details, Bilder
-js/weather.js               Wind, Strom, Gezeiten, Windlayer mit Zeitregler
+js/weather.js               Wind, Strom, Gezeiten, Kreuzen, beste Abfahrt, Windlayer
+js/hazards.js               Revierprüfung: Brücken, Schleusen, Schiffbarkeit, Sperrgebiete, Tiefe
+js/i18n-more.js             Kroatisch, Italienisch, Niederländisch
 js/app.js                   Karte, Ebenen, Modi, Dialoge, Suche, GPS, Start
 js/ui-trip.js               Törn-Tab, Route, Etappen, Druck, GPX
-js/ui-plan.js               Kosten & Checklisten
+js/ui-plan.js               Boot, Crew, Kosten, Kassenbuch, Wachplan, Checklisten
+js/ui-hazards.js            Revierprüfung in Törn-Tab und Karte
 js/ui-log.js                Logbuch
 js/ui-places.js             Eigene Orte, Info-Ansicht, Fotos & Bewertungen
 js/ui-data.js               Törn-Liste, Import/Export, Offline-Downloads
