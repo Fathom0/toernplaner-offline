@@ -47,4 +47,5 @@ jobs:
           if git diff --cached --quiet; then echo "keine Änderungen"; exit 0; fi
           COUNT=$(grep -o '"count":[0-9]*' data/places/index.js | cut -d: -f2)
           git commit -m "Orte-Bestand aktualisiert ($(date -u +%Y-%m-%d), $COUNT Einträge)"
-          git push
+          # zwischenzeitliche Commits auf dem Branch übernehmen (nur data/places ist hier geändert)
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 10; done
