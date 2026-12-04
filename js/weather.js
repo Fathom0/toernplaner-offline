@@ -95,6 +95,48 @@
     return 'run';
   };
 
+  /**
+   * Kreuz-Geometrie. Wind von vorn (Achse 0°), Ziel liegt β = TWA vom Wind, das Boot segelt nicht höher als θ
+   * (Wendewinkel zur Windachse, Standard 45° → 90° Wendewinkel zwischen den Schlägen).
+   * Zerlegung des Ziel-Vektors u(β) in zwei Schläge a·u(+θ) + b·u(−θ):
+   *   längs der Windachse:  (a + b)·cos θ = cos β
+   *   quer:                 (a − b)·sin θ = sin β    (a, b ≥ 0 für β ≤ θ)
+   * ⇒ gesegelte Strecke / direkte Strecke = a + b = cos β / cos θ   (unabhängig von der Zahl der Wenden).
+   * Probe: β = 0, θ = 45° → 1/cos 45° = √2 ≈ 1,414;  β = θ → 1.
+   */
+  const tackFactor = (twaDeg, tackAngleDeg = 45) => {
+    if (twaDeg == null || !isFinite(twaDeg)) return 1;
+    const th = Math.max(1, Math.min(89, +tackAngleDeg || 45));
+    let b = Math.abs(twaDeg); if (b > 180) b = 360 - norm360(b);
+    if (b >= th) return 1;
+    return Math.cos(b * Math.PI / 180) / Math.cos(th * Math.PI / 180);
+  };
+
+  /**
+   * Vereinfachte Polare (Fahrtfaktor relativ zur Planungsgeschwindigkeit) = f(TWA) · g(Wind), begrenzt auf 0,3…1,05.
+   * Fahrtenyacht-Faustwerte, keine Bootspolare:
+   *   f(TWA): 0° 0,30 · 30° 0,35 (No-go-Zone) · 40° 0,70 · 45° 0,78 (hart am Wind) · 60° 0,92 · 90° 1,00 (halber Wind)
+   *           · 120° 1,03 · 135° 1,00 (raum) · 150° 0,92 · 180° 0,85 (vor dem Wind)
+   *   g(Wind kn): 0 0,30 · 2 0,35 · 4 0,55 · 6 0,75 · 8 0,90 · 10–20 1,00 · 30 0,92 (gerefft) · 40 0,80
+   * Linear interpoliert. Unbekannter TWA → 1; unbekannter Wind → g = 1. Motorschläge: keine Polare (Faktor 1, Aufrufer).
+   * Beim Kreuzen wird mit dem Kurs hart am Wind gerechnet: polarFactor(max(TWA, Wendewinkel)).
+   */
+  const POLAR_TWA = [[0, 0.30], [30, 0.35], [40, 0.70], [45, 0.78], [60, 0.92], [90, 1.00], [120, 1.03], [135, 1.00], [150, 0.92], [180, 0.85]];
+  const POLAR_WIND = [[0, 0.30], [2, 0.35], [4, 0.55], [6, 0.75], [8, 0.90], [10, 1.00], [20, 1.00], [30, 0.92], [40, 0.80]];
+  const table = (tab, x) => {
+    if (x <= tab[0][0]) return tab[0][1];
+    for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) {
+      const [x0, y0] = tab[i - 1], [x1, y1] = tab[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    }
+    return tab[tab.length - 1][1];
+  };
+  const polarFactor = (twaDeg, windKn) => {
+    if (twaDeg == null || !isFinite(twaDeg)) return 1;
+    let a = Math.abs(twaDeg); if (a > 180) a = 360 - norm360(a);
+    const g = windKn == null || !isFinite(windKn) ? 1 : table(POLAR_WIND, Math.max(0, windKn));
+    return Math.max(0.3, Math.min(1.05, table(POLAR_TWA, a) * g));
+  };
+
   /** Beaufort aus kn */
   const BFT = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64];
   const beaufort = kn => { let b = 0; while (b < BFT.length && kn >= BFT[b]) b++; return b; };
@@ -276,14 +318,23 @@
   }
 
   /** Analyse je Etappe (Mittelpunkt & mittlere Zeit) */
-  async function legAnalysis(legs) {
+  /**
+   * opts.tackAngle (Standard 45°): höchster Kurs am Wind; darunter gilt der Schlag als Kreuzschlag.
+   * Zusätzlich je Ergebnis:
+   *   tack: {factor, extraNm, extraHours} | null – nur Segelschläge mit TWA < tackAngle;
+   *         extraNm = dist·(factor−1), extraHours = extraNm / legs[i].speed (null ohne speed)
+   *   speedFactor: Polarfaktor (1 bei Motor oder ohne Wind)
+   *   estHours: dist·tackFactor / (speed·speedFactor) bzw. dist/speed bei Motor (null ohne speed)
+   */
+  async function legAnalysis(legs, opts = {}) {
     legs = legs || [];
+    const tackAngle = +(opts && opts.tackAngle) || 45;
     const pts = legs.map(l => {
       const course = l.course ?? TP.nav.rhumb(l.a, l.b).brg;
       const dist = l.dist ?? TP.nav.rhumb(l.a, l.b).dist;
       const mid = dist > 0 ? TP.nav.rhumbDest(l.a, course, dist / 2) : { lat: l.a.lat, lng: l.a.lng };
       const s = l.start ? +new Date(l.start) : Date.now(), en = l.end ? +new Date(l.end) : s;
-      return { lat: mid.lat, lng: mid.lng, time: new Date((s + en) / 2), course };
+      return { lat: mid.lat, lng: mid.lng, time: new Date((s + en) / 2), course, dist };
     });
     const [w, mr] = await Promise.all([windForPoints(pts).catch(() => pts.map(() => null)), marineForPoints(pts).catch(() => pts.map(() => null))]);
     return pts.map((p, i) => {
@@ -293,9 +344,21 @@
       const current = m && m.current != null && m.currentDir != null
         ? { speed: m.current, dir: m.currentDir, along: Math.round(TP.nav.alongTrack(m.current, m.currentDir, p.course) * 100) / 100 } : null;
       const wave = m && m.wave != null ? { height: m.wave, dir: m.waveDir, period: m.wavePeriod } : null;
+      const upwind = twa != null && twa < tackAngle;
+      const motor = !!legs[i].motor, speed = +legs[i].speed > 0 ? +legs[i].speed : null;
+      let tack = null, speedFactor = 1;
+      if (!motor && wind) {
+        speedFactor = Math.round(polarFactor(upwind ? tackAngle : twa, wind.speed) * 1000) / 1000;
+        if (upwind) {
+          const factor = tackFactor(twa, tackAngle), extraNm = p.dist * (factor - 1);
+          tack = { factor: Math.round(factor * 1000) / 1000, extraNm: Math.round(extraNm * 100) / 100,
+            extraHours: speed ? Math.round(extraNm / speed * 100) / 100 : null };
+        }
+      }
+      const estHours = speed ? p.dist * (tack ? tack.factor : 1) / (speed * speedFactor) : null;
       return {
         mid: { lat: p.lat, lng: p.lng }, time: p.time, course: p.course,
-        wind, twa, pointOfSail: pointOfSail(twa), upwind: twa != null && twa < 45,
+        wind, twa, pointOfSail: pointOfSail(twa), upwind, tack, speedFactor, estHours,
         current, wave, ts: (w[i] && w[i].ts) || (m && m.ts) || null, stale: !!((w[i] && w[i].stale) || (m && m.stale)),
       };
     });
@@ -310,8 +373,132 @@
     if (r.current && Math.abs(r.current.along) >= 0.3)
       parts.push(TP.t(r.current.along > 0 ? 'wx.currentWith' : 'wx.currentAgainst', { v: U.fmtNum(Math.abs(r.current.along), 1) }));
     if (r.wave) parts.push(`${TP.t('wx.waves')} ${U.fmtNum(r.wave.height, 1)} m`);
+    if (r.tack && r.tack.extraNm >= 0.05)
+      parts.unshift(TP.t('wx.tackExtra', { nm: U.fmtNum(r.tack.extraNm, 1) }) +
+        (r.tack.extraHours != null ? ` (≈ +${U.fmtDur(r.tack.extraHours)})` : ''));
     const warn = !!r.upwind;
     return { text: (warn ? TP.t('wx.upwindWarn', { twa: r.twa }) + ' · ' : '') + parts.join(' · '), warn };
+  };
+
+  /* ======================= Beste Abfahrtszeit ======================= */
+  /**
+   * Bewertung einer Abfahrt (0…100, höher = besser). Startwert 100, Abzüge:
+   *   Wind  > maxWind:  30 + 4 je kn darüber        (Maximum entlang der Etappe)
+   *   Böen  > maxGust:  20 + 3 je kn darüber
+   *   Wind  > 80 % von maxWind (aber ≤ maxWind): bis 8 (linear)
+   *   Mittelwind < minWind (nur Segeln): 5 je kn darunter, max. 25
+   *   Kreuzanteil (Strecke mit TWA < Wendewinkel, nur Segeln): 20 × Anteil
+   *   Umweg durch Kreuzen: 40 × extraNm/Distanz, max. 15
+   *   Dunkelheit (avoidDark): Abfahrt 10, Ankunft 15
+   *   Dauer gegenüber der schnellsten Option: 20 × (h/hMin − 1), max. 15
+   * Gründe (reasons) werden für jeden Abzug ≥ 1 Punkt erzeugt, sonst „gute Bedingungen“.
+   */
+  const SCORE = { windOver: 30, windPerKn: 4, gustOver: 20, gustPerKn: 3, windNear: 8, lowPerKn: 5, lowMax: 25,
+    upwind: 20, extra: 40, extraMax: 15, darkDep: 10, darkArr: 15, slow: 20, slowMax: 15 };
+
+  /**
+   * Simuliert eine Etappe für verschiedene Abfahrtszeiten und sortiert sie (beste zuerst).
+   * Die Wetterzellen (Mitte jedes Schlags) werden einmal geladen (Cache/Netz), danach wird nur noch zeitlich interpoliert.
+   * Schlagdauer: Segeln dist·tackFactor/(speed·polarFactor), Motor dist/speed. Wind an Schlagmitte zur Schlagmitte-Zeit
+   * (zweimal iteriert, da die Dauer vom Wind abhängt). Pausen zwischen Schlägen (legs[i+1].start − legs[i].end) bleiben erhalten.
+   */
+  async function bestDeparture(stageLegs, opts = {}) {
+    const o = Object.assign({ stepH: 1, motor: false, tackAngle: 45, maxWind: 25, maxGust: 30, minWind: 4, avoidDark: true }, opts);
+    const legsIn = (stageLegs || []).filter(l => l && l.a && l.b);
+    const empty = { options: [], best: null, ts: null, stale: false, outOfRange: false };
+    if (!legsIn.length) return empty;
+    const from = o.from ? new Date(o.from) : new Date(Math.ceil(Date.now() / HOUR) * HOUR);
+    const to = o.to ? new Date(o.to) : new Date(+from + 48 * HOUR);
+    const stepMs = Math.max(0.25, +o.stepH || 1) * HOUR;
+    const legs = legsIn.map((l, i) => {
+      const r = (l.course == null || l.dist == null) ? TP.nav.rhumb(l.a, l.b) : null;
+      const course = l.course ?? r.brg, dist = l.dist ?? r.dist;
+      const mid = dist > 0 ? TP.nav.rhumbDest(l.a, course, dist / 2) : { lat: l.a.lat, lng: l.a.lng };
+      const next = legsIn[i + 1];
+      const pause = next && l.end && next.start ? Math.max(0, +new Date(next.start) - +new Date(l.end)) : 0;
+      const speed = Math.max(0.1, +o.speed || +l.speed || 5);
+      return { a: l.a, b: l.b, course, dist, mid, pause, speed, motor: !!(o.motor || l.motor), cell: cellFor('wind', mid.lat, mid.lng) };
+    });
+    const totalDist = legs.reduce((s, l) => s + l.dist, 0);
+    const m = await ensure('wind', legs.map(l => l.cell), { signal: o.signal });
+    if (o.signal && o.signal.aborted) throw new DOMException('aborted', 'AbortError');
+    let ts = null, stale = false;
+    legs.forEach(l => { const e = m.get(l.cell.key); l.data = e && e.data; if (e) { ts = ts == null ? e.ts : Math.min(ts, e.ts); stale = stale || !!e.stale; } });
+
+    const legHours = (l, w) => {
+      if (l.motor || !w) return { h: l.dist / l.speed, twa: w ? TP.nav.twa(l.course, w.dir) : null, tf: 1 };
+      const twa = TP.nav.twa(l.course, w.dir), up = twa < o.tackAngle;
+      const tf = tackFactor(twa, o.tackAngle), pf = polarFactor(up ? o.tackAngle : twa, w.speed);
+      return { h: l.dist * tf / (l.speed * pf), twa, tf };
+    };
+    const simulate = dep => {
+      let t = +dep, maxWind = 0, maxGust = 0, windNm = 0, upNm = 0, extraNm = 0, sailNm = 0;
+      for (let i = 0; i < legs.length; i++) {
+        const l = legs[i];
+        let h = l.dist / l.speed, w = null, r = null;
+        for (let k = 0; k < 2; k++) {
+          w = sampleWind(l.data, t + h * HOUR / 2); if (!w) return null;   // außerhalb des Vorhersagezeitraums
+          r = legHours(l, w); h = r.h;
+        }
+        maxWind = Math.max(maxWind, w.speed); maxGust = Math.max(maxGust, w.gust ?? w.speed);
+        windNm += w.speed * l.dist;
+        if (!l.motor) { sailNm += l.dist; if (r.twa < o.tackAngle) { upNm += l.dist; extraNm += l.dist * (r.tf - 1); } }
+        t += h * HOUR + (i < legs.length - 1 ? l.pause : 0);
+      }
+      const eta = new Date(t), a = legs[0].a, b = legs[legs.length - 1].b;
+      return {
+        dep: new Date(+dep), eta, hours: Math.round((t - +dep) / HOUR * 100) / 100,
+        maxWind: Math.round(maxWind * 10) / 10, maxGust: Math.round(maxGust * 10) / 10,
+        avgWind: Math.round((totalDist > 0 ? windNm / totalDist : 0) * 10) / 10,
+        upwindShare: totalDist > 0 ? Math.round(upNm / totalDist * 1000) / 1000 : 0,
+        extraNm: Math.round(extraNm * 100) / 100, sailNm,
+        darkDeparture: TP.nav.isDark(new Date(+dep), a.lat, a.lng), darkArrival: TP.nav.isDark(eta, b.lat, b.lng),
+      };
+    };
+
+    let candidates = 0; const opts2 = [];
+    for (let t = +from; t <= +to + 1; t += stepMs) {
+      candidates++;
+      const r = simulate(new Date(t)); if (r) opts2.push(r);
+      if (candidates > 2000) break;
+    }
+    if (!opts2.length) return Object.assign(empty, { ts, stale, outOfRange: candidates > 0 });
+    const hMin = Math.min(...opts2.map(x => x.hours)) || 1;
+    const S = SCORE, U = TP.util;
+    opts2.forEach(x => {
+      let score = 100; const reasons = [];
+      const pen = (p, key, params) => { if (p <= 0) return; score -= p; if (p >= 1 && key) reasons.push(TP.t(key, params)); };
+      if (x.maxWind > o.maxWind) pen(S.windOver + S.windPerKn * (x.maxWind - o.maxWind), 'wx.r.windHigh', { v: U.fmtNum(x.maxWind, 0) });
+      else if (x.maxWind > 0.8 * o.maxWind) pen(S.windNear * (x.maxWind - 0.8 * o.maxWind) / (0.2 * o.maxWind), 'wx.r.windFresh', { v: U.fmtNum(x.maxWind, 0) });
+      if (x.maxGust > o.maxGust) pen(S.gustOver + S.gustPerKn * (x.maxGust - o.maxGust), 'wx.r.gustHigh', { v: U.fmtNum(x.maxGust, 0) });
+      if (x.sailNm > 0 && x.avgWind < o.minWind) pen(Math.min(S.lowMax, S.lowPerKn * (o.minWind - x.avgWind)), 'wx.r.windLow', { v: U.fmtNum(x.avgWind, 0) });
+      pen(S.upwind * x.upwindShare, 'wx.r.upwind', { pct: Math.round(x.upwindShare * 100) });
+      if (totalDist > 0) pen(Math.min(S.extraMax, S.extra * x.extraNm / totalDist), 'wx.r.tack', { nm: U.fmtNum(x.extraNm, 1) });
+      if (o.avoidDark && x.darkDeparture) pen(S.darkDep, 'wx.r.darkDep');
+      if (o.avoidDark && x.darkArrival) pen(S.darkArr, 'wx.r.darkArr');
+      pen(Math.min(S.slowMax, S.slow * (x.hours / hMin - 1)), 'wx.r.slow', { dur: U.fmtDur(x.hours) });
+      if (!reasons.length) reasons.push(TP.t('wx.r.good'));
+      x.score = Math.max(0, Math.min(100, Math.round(score)));
+      x.reasons = reasons;
+      delete x.sailNm;
+    });
+    opts2.sort((p, q) => q.score - p.score || +p.dep - +q.dep);
+    return { options: opts2, best: opts2[0] || null, ts, stale, outOfRange: false };
+  }
+
+  /** Kompakte HTML-Liste der besten Optionen (für Popups/Panels); res = Ergebnis von bestDeparture */
+  const departureListHtml = (res, { limit = 5 } = {}) => {
+    const esc = TP.util.esc, U = TP.util;
+    if (!res || !res.options || !res.options.length)
+      return `<div class="tp-wx-dep-none">${esc(TP.t(res && res.outOfRange ? 'wx.outOfRange' : 'wx.r.none'))}</div>`;
+    const cls = s => (s >= 75 ? 'good' : s >= 50 ? 'ok' : 'bad');
+    return `<ol class="tp-wx-dep">` + res.options.slice(0, limit).map(x =>
+      `<li><span class="tp-wx-dep-score ${cls(x.score)}" title="${esc(TP.t('wx.r.score'))}">${x.score}</span>` +
+      `<span class="tp-wx-dep-time">${esc(U.fmtDateTime(x.dep))} → ${esc(U.fmtTime(x.eta))}</span>` +
+      `<span class="tp-wx-dep-wind">${esc(U.fmtNum(x.avgWind, 0))}–${esc(U.fmtNum(x.maxWind, 0))} kn` +
+      `${x.maxGust > x.maxWind ? ` (${esc(TP.t('wx.gusts'))} ${esc(U.fmtNum(x.maxGust, 0))})` : ''} · ${esc(U.fmtDur(x.hours))}</span>` +
+      `<span class="tp-wx-dep-why">${esc(x.reasons.join(' · '))}</span></li>`).join('') +
+      `</ol>` + (res.stale ? `<div class="tp-wx-dep-stale">${esc(TP.t('wx.staleShort'))}</div>` : '');
   };
 
   /** Daten für Offline-Nutzung laden (Wind + Marine) */
@@ -625,6 +812,14 @@
       'wx.wind': 'Wind', 'wx.current': 'Strömung', 'wx.waves': 'Welle',
       'wx.outOfRange': 'Außerhalb des Vorhersagezeitraums',
       'wx.layer': 'Wind (Vorhersage)',
+      'wx.tackExtra': 'Kreuzen: +{nm} sm',
+      'wx.r.windHigh': 'Wind bis {v} kn – über dem Limit', 'wx.r.windFresh': 'frischer Wind bis {v} kn',
+      'wx.r.gustHigh': 'Böen bis {v} kn – über dem Limit', 'wx.r.windLow': 'zu wenig Wind (Ø {v} kn)',
+      'wx.r.upwind': '{pct} % der Strecke am Wind', 'wx.r.tack': 'Kreuzen: +{nm} sm',
+      'wx.r.darkDep': 'Abfahrt bei Dunkelheit', 'wx.r.darkArr': 'Ankunft bei Dunkelheit',
+      'wx.r.slow': 'längere Fahrtzeit ({dur})', 'wx.r.good': 'gute Bedingungen',
+      'wx.r.none': 'Keine Abfahrtsoptionen verfügbar', 'wx.r.score': 'Bewertung (0–100, höher ist besser)',
+      'wx.r.title': 'Beste Abfahrtszeit',
     },
     en: {
       'wx.windFrom': 'Wind from', 'wx.gusts': 'gusts', 'wx.legendTitle': 'Wind speed in knots (Beaufort scale)',
@@ -642,18 +837,26 @@
       'wx.wind': 'Wind', 'wx.current': 'Current', 'wx.waves': 'Waves',
       'wx.outOfRange': 'Outside forecast range',
       'wx.layer': 'Wind (forecast)',
+      'wx.tackExtra': 'Tacking: +{nm} NM',
+      'wx.r.windHigh': 'wind up to {v} kn – above limit', 'wx.r.windFresh': 'fresh wind up to {v} kn',
+      'wx.r.gustHigh': 'gusts up to {v} kn – above limit', 'wx.r.windLow': 'too little wind (avg {v} kn)',
+      'wx.r.upwind': '{pct} % of the distance upwind', 'wx.r.tack': 'Tacking: +{nm} NM',
+      'wx.r.darkDep': 'departure in darkness', 'wx.r.darkArr': 'arrival in darkness',
+      'wx.r.slow': 'longer passage ({dur})', 'wx.r.good': 'good conditions',
+      'wx.r.none': 'No departure options available', 'wx.r.score': 'Score (0–100, higher is better)',
+      'wx.r.title': 'Best departure time',
     },
   });
 
   TP.wx = {
     // Abfragen
-    windAt, windForPoints, marineAt, marineForPoints, tides, legAnalysis, legText, prefetch, pointsInBounds,
+    windAt, windForPoints, marineAt, marineForPoints, tides, legAnalysis, legText, bestDeparture, departureListHtml, prefetch, pointsInBounds,
     // Karte
     createWindLayer, createTimeControl, tideChartSVG,
     // Cache
     stats, clear,
     // reine Helfer (auch für Tests)
-    pointOfSail, beaufort, colorFor, compass, cellFor, gridRound, interpAngle, interpField, sampleWind, sampleMarine,
+    pointOfSail, tackFactor, polarFactor, POLAR_TWA, POLAR_WIND, SCORE, beaufort, colorFor, compass, cellFor, gridRound, interpAngle, interpField, sampleWind, sampleMarine,
     parseSeries, findExtremes, SCALE, KINDS,
   };
 })(window.TP);

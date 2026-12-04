@@ -3,7 +3,7 @@
 (function (TP) {
   const { uid, clone, pad } = TP.util;
   const St = TP.state = {};
-  St.SCHEMA = 2;
+  St.SCHEMA = 3;
 
   /* ---------- Zustand ---------- */
   const S = TP.S = {
@@ -30,6 +30,7 @@
     cost: 0,          // Liegegebühr/Boje am Etappenziel
     alternatives: [], // Ausweichhäfen für die Etappe, die hier endet: [{id,name,lat,lng}]
     auto: false,      // vom Wasser-Routing eingefügter Zwischenpunkt
+    etd: null,        // feste Abfahrt (ISO "YYYY-MM-DDTHH:MM") für die Etappe, die hier beginnt (sonst Tagesbeginn)
     ...extra,
   });
   St.newTrip = name => {
@@ -39,8 +40,14 @@
       departure: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00`,
       waypoints: [], notes: '', crew: 4, currency: '€', expenses: [], checklists: [],
       log: { tracks: [], entries: [] },
+      boat: St.newBoat(), members: [], watch: St.newWatch(),
     };
   };
+  /** Bootsdaten (m). 0/leer = unbekannt → zugehörige Prüfung entfällt */
+  St.newBoat = () => ({ name: '', length: 12, beam: 4, draft: 1.9, airDraft: 17, depthMargin: 1, tackAngle: 45 });
+  /** Wachplan: Wachen à `hours` Stunden zwischen `from` und `to` (nachts) bzw. immer (allDay) */
+  St.newWatch = () => ({ hours: 3, perWatch: 2, from: '20:00', to: '08:00', allDay: false });
+  St.newMember = name => ({ id: uid(), name: name || '' });
 
   /* ---------- Migration ---------- */
   /** Hebt gespeicherte Daten auf das aktuelle Schema. Gibt {trips, pois, placeExtras, schema} zurück. */
@@ -55,6 +62,14 @@
       d.pois = d.pois.map(p => ({ rating: 0, photos: [], ...p }));
       d.schema = 2;
     }
+    if (d.schema < 3) {
+      // v3: Bootsdaten, Crew-Mitglieder (Kassenbuch, Wachplan), Zahler je Ausgabe
+      d.trips = d.trips.map(t => ({
+        ...t, boat: { ...St.newBoat(), ...(t.boat || {}) }, members: t.members || [], watch: { ...St.newWatch(), ...(t.watch || {}) },
+        expenses: (t.expenses || []).map(e => ({ paidBy: null, shares: null, ...e })),
+      }));
+      d.schema = 3;
+    }
     return d;
   };
 
@@ -64,6 +79,11 @@
    * legs[i]: Schlag von w[i] nach w[i+1] {dist, brg, speed, hours, start, end, stage}
    * stages[k]: {from, to, dist, hours, sailHours, etd, eta, speed, motor, pauses, sun:{start,end}, darkArrival, darkDeparture, cost}
    */
+  /**
+   * Optionaler Haken für Zuschläge je Schlag (Kreuzen, Schleusen): St.legAdjust(t, k, leg) → {factor, extraMin, notes:[…]} | null.
+   * leg = {dist, brg, speed, motor, start:Date, hours} (Grundwerte). Wird von der Oberfläche gesetzt.
+   */
+  St.legAdjust = null;
   St.computeTrip = t => {
     const w = t.waypoints, legs = [], stages = [], eta = [], etd = [];
     const baseSpeed = Math.max(0.1, +t.speed || 5);
@@ -72,20 +92,25 @@
     let start = 0, total = 0, totalH = 0, motorNm = 0, costs = 0;
     for (let i = 1; i < w.length; i++) {
       if (!w[i].stop && i !== w.length - 1) continue;
+      if (start > 0 && w[start].etd) { const fx = new Date(w[start].etd); if (!isNaN(fx) && fx >= (eta[start] || 0)) dep = fx; }
       const speed = Math.max(0.1, +w[start].speed || baseSpeed);
       const motor = !!w[start].motor;
       let cur = new Date(dep), dist = 0, pauses = 0; etd[start] = new Date(dep);
       for (let k = start; k < i; k++) {
         const r = TP.nav.rhumb(w[k], w[k + 1]);
-        const h = r.dist / speed;
+        const base = r.dist / speed;
+        let adj = null;
+        if (St.legAdjust) { try { adj = St.legAdjust(t, k, { ...r, speed, motor, start: new Date(cur), hours: base }); } catch (e) { console.error(e); } }
+        const factor = adj && adj.factor > 0 ? adj.factor : 1, extraMin = adj && adj.extraMin > 0 ? adj.extraMin : 0;
+        const h = base * factor + extraMin / 60;
         const lStart = new Date(cur), lEnd = new Date(cur.getTime() + h * 3600e3);
-        legs[k] = { ...r, speed, hours: h, start: lStart, end: lEnd, stage: stages.length, motor };
+        legs[k] = { ...r, speed, hours: h, baseHours: base, factor, extraMin, notes: (adj && adj.notes) || [], start: lStart, end: lEnd, stage: stages.length, motor };
         dist += r.dist; cur = lEnd; eta[k + 1] = new Date(cur);
         if (k + 1 < i && +w[k + 1].pause > 0) { pauses += +w[k + 1].pause; cur = new Date(cur.getTime() + w[k + 1].pause * 60e3); etd[k + 1] = new Date(cur); }
       }
       const s = {
         from: start, to: i, dist, speed, motor, pauses, etd: etd[start], eta: new Date(cur),
-        sailHours: dist / speed, hours: (cur - etd[start]) / 3600e3, cost: +w[i].cost || 0,
+        sailHours: legs.slice(start, i).reduce((a, l) => a + (l ? l.hours : 0), 0), hours: (cur - etd[start]) / 3600e3, cost: +w[i].cost || 0,
       };
       const a = w[start], b = w[i];
       s.sun = { start: TP.nav.sunTimes(s.etd, a.lat, a.lng), end: TP.nav.sunTimes(s.eta, b.lat, b.lng) };
@@ -109,7 +134,74 @@
       days = Math.round((end - d0) / 864e5) + 1;
     }
     const expenses = (t.expenses || []).reduce((s2, e) => s2 + (+e.amount || 0), 0);
-    return { legs, stages, eta, etd, total, totalH, days, motorNm, mooringCosts: costs, expenses, totalCosts: costs + expenses, perPerson: (costs + expenses) / Math.max(1, +t.crew || 1) };
+    const crew = St.crewSize(t);
+    return { legs, stages, eta, etd, total, totalH, days, motorNm, mooringCosts: costs, expenses, totalCosts: costs + expenses, perPerson: (costs + expenses) / crew };
+  };
+  St.crewSize = t => Math.max(1, (t.members && t.members.length) || +t.crew || 1);
+
+  /* ---------- Kassenbuch ---------- */
+  /**
+   * Wer hat wie viel bezahlt, wer schuldet wem? Nur Ausgaben mit Zahler (paidBy) zählen;
+   * aufgeteilt gleichmäßig auf `shares` (Mitglieder-IDs) oder alle Mitglieder.
+   * → {rows:[{id,name,paid,share,balance}], transfers:[{from,to,amount}], unassigned}
+   */
+  St.settle = t => {
+    const ms = t.members || [], rows = ms.map(m => ({ id: m.id, name: m.name, paid: 0, share: 0, balance: 0 }));
+    const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+    let unassigned = 0;
+    for (const e of t.expenses || []) {
+      const amt = +e.amount || 0; if (!amt) continue;
+      if (!e.paidBy || !byId[e.paidBy]) { unassigned += amt; continue; }
+      byId[e.paidBy].paid += amt;
+      const who = (e.shares && e.shares.length ? e.shares.filter(id => byId[id]) : rows.map(r => r.id));
+      const part = amt / Math.max(1, who.length); who.forEach(id => (byId[id].share += part));
+    }
+    rows.forEach(r => (r.balance = Math.round((r.paid - r.share) * 100) / 100));
+    // Ausgleich: größter Schuldner zahlt an größten Gläubiger (minimiert Anzahl der Überweisungen näherungsweise)
+    const deb = rows.filter(r => r.balance < -0.004).map(r => ({ id: r.id, v: -r.balance })).sort((a, b) => b.v - a.v);
+    const cre = rows.filter(r => r.balance > 0.004).map(r => ({ id: r.id, v: r.balance })).sort((a, b) => b.v - a.v);
+    const transfers = [];
+    let i = 0, j = 0;
+    while (i < deb.length && j < cre.length) {
+      const x = Math.min(deb[i].v, cre[j].v);
+      if (x > 0.004) transfers.push({ from: deb[i].id, to: cre[j].id, amount: Math.round(x * 100) / 100 });
+      deb[i].v -= x; cre[j].v -= x;
+      if (deb[i].v < 0.005) i++;
+      if (cre[j].v < 0.005) j++;
+    }
+    return { rows, transfers, unassigned };
+  };
+
+  /* ---------- Wachplan ---------- */
+  /** Minuten seit Mitternacht für "HH:MM" */
+  const hm = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  /** Liegt Zeitpunkt d im Wachfenster from–to (über Mitternacht möglich)? */
+  const inWindow = (d, from, to) => { const x = d.getHours() * 60 + d.getMinutes(), a = hm(from), b = hm(to); return a <= b ? x >= a && x < b : x >= a || x < b; };
+  /**
+   * Wachen für alle Etappen. Wachgruppen = Mitglieder reihum zu je `perWatch` Personen.
+   * → {groups:[[name…]], stages:[{stage, blocks:[{start,end,group}]}]}  (nur Etappen mit Wachen)
+   */
+  St.watchPlan = (t, c) => {
+    const wp = { ...St.newWatch(), ...(t.watch || {}) }, ms = (t.members || []).filter(m => m.name);
+    const per = Math.max(1, Math.min(+wp.perWatch || 1, ms.length || 1));
+    const nG = Math.max(1, Math.floor((ms.length || 1) / per));
+    const groups = Array.from({ length: nG }, (_, g) => ms.filter((_, i) => i % nG === g).map(m => m.name));
+    const stepMs = Math.max(0.5, +wp.hours || 3) * 3600e3, out = [];
+    let g = 0;
+    (c || St.computeTrip(t)).stages.forEach((s, si) => {
+      const blocks = []; const end = +s.eta;
+      for (let x = +s.etd; x < end;) {
+        const d = new Date(x);
+        if (wp.allDay || inWindow(d, wp.from, wp.to)) {
+          const b = { start: d, end: new Date(Math.min(end, x + stepMs)), group: g % nG };
+          blocks.push(b); g++; x = +b.end;
+        } else x += 15 * 60e3; // bis zum Beginn des Wachfensters vorrücken
+      }
+      // benachbarte Blöcke derselben Gruppe sind durch die Rotation ausgeschlossen; kurze Restblöcke (< 30 min) anhängen
+      if (blocks.length > 1 && blocks[blocks.length - 1].end - blocks[blocks.length - 1].start < 30 * 60e3) { const last = blocks.pop(); blocks[blocks.length - 1].end = last.end; g--; }
+      if (blocks.length) out.push({ stage: si, blocks });
+    });
+    return { groups, stages: out };
   };
 
   /* ---------- Rückgängig / Wiederholen ---------- */

@@ -366,7 +366,7 @@
     if (s === 'yes' || s === 'true') return t('osm.yes'); if (s === 'no' || s === 'false') return t('osm.no');
     if (s === 'limited') return t('osm.limited'); return String(v);
   };
-  const unit = (v, u) => v == null ? null : /^[\d.,]+$/.test(String(v).trim()) ? `${String(v).trim().replace('.', lang() === 'de' ? ',' : '.')} ${u}` : String(v);
+  const unit = (v, u) => v == null ? null : /^[\d.,]+$/.test(String(v).trim()) ? `${String(v).trim().replace('.', lang() === 'en' ? '.' : ',')} ${u}` : String(v);
   const first = (tags, keys) => { for (const k of keys) if (tags[k] != null && tags[k] !== '') return tags[k]; return null; };
   const SCF = {      // seamark:small_craft_facility:category → Fakt
     visitor_berth: 'osm.f.visitors', fuel_station: 'osm.f.fuel', toilets: 'osm.f.toilets', showers: 'osm.f.showers', laundrette: 'osm.f.laundry',

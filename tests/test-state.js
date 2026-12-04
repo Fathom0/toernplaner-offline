@@ -27,9 +27,9 @@
     const t = mk(); t.crew = 4; t.expenses = [{ id: 'e', label: 'Diesel', amount: 100 }];
     const c = St.computeTrip(t); TEST.close(c.totalCosts, 220, 1e-9); TEST.close(c.perPerson, 55, 1e-9);
   });
-  TEST.test('state: Migration v1 → v2', () => {
+  TEST.test('state: Migration v1 → aktuell', () => {
     const d = St.migrate({ trips: [{ id: 'a', name: 'Alt', waypoints: [{ id: 'w', lat: 1, lng: 2, name: 'X', stop: true }] }], pois: [{ id: 'p', name: 'P', lat: 1, lng: 2 }] });
-    TEST.eq(d.schema, 2); TEST.eq(d.trips[0].waypoints[0].name, 'X'); TEST.eq(d.trips[0].waypoints[0].pause, 0);
+    TEST.eq(d.schema, St.SCHEMA); TEST.eq(d.trips[0].waypoints[0].name, 'X'); TEST.eq(d.trips[0].waypoints[0].pause, 0);
     TEST.ok(Array.isArray(d.trips[0].expenses) && Array.isArray(d.trips[0].checklists) && d.trips[0].log.tracks);
     TEST.eq(d.pois[0].rating, 0);
   });
@@ -44,4 +44,38 @@
   });
   TEST.test('state: Checklisten-Vorlagen', () => { const cl = St.newChecklist('safety'); TEST.ok(cl.items.length > 5); TEST.ok(cl.items.every(i => !i.done)); });
   TEST.test('state: Tracklänge', () => TEST.close(St.trackLength({ points: [[50, 10, 0], [51, 10, 1]] }), 60, 0.05));
+
+  TEST.test('state: Migration v2 → v3 (Boot, Crew, Zahler)', () => {
+    const d = St.migrate({ schema: 2, trips: [{ id: 'x', name: 'Alt', waypoints: [], expenses: [{ id: 'e', amount: 5 }] }] });
+    TEST.eq(d.schema, 3); TEST.ok(d.trips[0].boat && d.trips[0].boat.draft > 0, 'Bootsdaten');
+    TEST.ok(Array.isArray(d.trips[0].members)); TEST.eq(d.trips[0].expenses[0].paidBy, null); TEST.ok(d.trips[0].watch.hours > 0);
+  });
+  TEST.test('state: Kassenbuch-Ausgleich', () => {
+    const t = St.newTrip('K'); t.members = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+    t.expenses = [{ amount: 300, paidBy: 'a' }, { amount: 60, paidBy: 'b', shares: ['b', 'c'] }, { amount: 10, paidBy: null }];
+    const r = St.settle(t), by = Object.fromEntries(r.rows.map(x => [x.id, x]));
+    TEST.close(by.a.balance, 200, 1e-9); TEST.close(by.b.balance, -100 + 30, 1e-9); TEST.close(by.c.balance, -130, 1e-9);
+    TEST.close(r.unassigned, 10, 1e-9);
+    const sum = r.transfers.reduce((s2, x) => s2 + x.amount, 0); TEST.close(sum, 200, 0.011, 'alles an A');
+    TEST.ok(r.transfers.every(x => x.to === 'a'));
+    TEST.eq(St.crewSize(t), 3);
+  });
+  TEST.test('state: Wachplan nachts, rotierend', () => {
+    const t = St.newTrip('W'); t.departure = '2026-07-01T18:00'; t.speed = 5;
+    t.waypoints = [St.newWaypoint({ lat: 43.0, lng: 16.0 }), St.newWaypoint({ lat: 44.0, lng: 16.0 }, { stop: true })]; // 60 sm = 12 h → bis 06:00
+    t.members = ['A', 'B', 'C', 'D'].map(n => ({ id: n, name: n })); t.watch = { hours: 3, perWatch: 2, from: '20:00', to: '08:00', allDay: false };
+    const wp = St.watchPlan(t);
+    TEST.eq(wp.groups.length, 2); TEST.eq(wp.stages.length, 1);
+    const b = wp.stages[0].blocks; TEST.eq(b[0].start.getHours(), 20); TEST.eq(b[b.length - 1].end.getHours(), 6);
+    TEST.ok(b.every((x, i) => i === 0 || x.group !== b[i - 1].group), 'Gruppen wechseln sich ab');
+    t.watch.allDay = true; TEST.eq(St.watchPlan(t).stages[0].blocks[0].start.getHours(), 18);
+  });
+  TEST.test('state: legAdjust (Faktor + Zuschlag)', () => {
+    const t = mk(); const before = St.computeTrip(t).stages[0].hours;
+    St.legAdjust = (tt, k) => (k === 0 ? { factor: 1.5, extraMin: 30, notes: ['x'] } : null);
+    try {
+      const c = St.computeTrip(t);
+      TEST.close(c.legs[0].hours, 1 * 1.5 + 0.5, 0.01); TEST.close(c.stages[0].hours, before + 1, 0.02); TEST.eq(c.legs[0].notes[0], 'x');
+    } finally { St.legAdjust = null; }
+  });
 })();

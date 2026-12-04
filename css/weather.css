@@ -60,3 +60,23 @@
 .tp-tide-now { stroke: var(--danger); stroke-width: 1; opacity: .7; }
 .tp-tide-note { fill: var(--muted, #66758a); font-size: 8.5px; font-style: italic; }
 .tp-tide-none { color: var(--muted, #66758a); font-size: 12px; padding: 6px 0; }
+
+/* ---------- Beste Abfahrtszeit (TP.wx.departureListHtml) ---------- */
+.tp-wx-dep { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
+.tp-wx-dep li {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline;
+  padding: 4px 0; border-bottom: 1px solid var(--line, #dde3ec);
+}
+.tp-wx-dep li:last-child { border-bottom: 0; }
+.tp-wx-dep-score {
+  grid-row: span 3; align-self: center; min-width: 30px; padding: 2px 4px; border-radius: 6px;
+  text-align: center; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums;
+}
+.tp-wx-dep-score.good { background: #1b7f3b; }
+.tp-wx-dep-score.ok { background: #c98a12; }
+.tp-wx-dep-score.bad { background: var(--danger, #c62828); }
+.tp-wx-dep-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tp-wx-dep-wind { color: var(--text, #1b2430); }
+.tp-wx-dep-why { color: var(--muted, #66758a); font-size: 11px; }
+.tp-wx-dep-none, .tp-wx-dep-stale { color: var(--muted, #66758a); font-size: 12px; padding: 4px 0; }
+.tp-wx-dep-stale { color: var(--danger, #c62828); font-weight: 600; }

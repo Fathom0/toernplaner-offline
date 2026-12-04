@@ -5,6 +5,33 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12-03
+
+### Hinzugefügt
+- **Revierprüfung entlang der Route** (Button „Route prüfen“ bzw. automatisch nach Änderungen):
+  - **Schiffbarkeit** von Wasserstraßen (OSM `boat`/`ship`, CEMT-Klasse, max. Tiefgang/Breite/Länge) im Vergleich zu den Bootsdaten.
+  - **Brückendurchfahrtshöhen** (OSM/OpenSeaMap) gegen die Masthöhe; zu niedrige feste Brücken sperren den Abschnitt, bewegliche Brücken werden mit Öffnungszeiten angezeigt.
+  - **Schleusen** mit Durchfahrts- und Wartezeit laut Öffnungszeiten – fließen in die Etappenzeiten ein.
+  - **Sperr-, Schutz- und militärische Gebiete** als Warnung mit Flächen auf der Karte.
+  - **Mindesttiefe** aus Bathymetrie (EMODnet, Europa) gegen Tiefgang + Sicherheit unter dem Kiel.
+  - Blockierende Hindernisse lassen sich per Klick **umfahren** (Routing mit Meidepunkten).
+  - Daten offline herunterladbar (Offline-Tab).
+- **Bootsdaten** (Länge, Breite, Tiefgang, Masthöhe, Sicherheit unter dem Kiel, Wendewinkel) im Tab „Planung“.
+- **Kreuzschläge**: Am-Wind-Schläge werden um den Mehrweg beim Kreuzen verlängert (Wendewinkel aus den Bootsdaten), sichtbar je Schlag und Etappe.
+- **Beste Abfahrtszeit** je Etappe: Bewertung der nächsten 48 Stunden nach Wind, Böen, Am-Wind-Anteil, Kreuzen und Tageslicht; Abfahrt per Klick übernehmen (feste Abfahrt pro Etappe).
+- **Crew & Kassenbuch**: Crew-Mitglieder, „bezahlt von“ je Ausgabe, Saldo je Person und Ausgleichszahlungen.
+- **Wachplan** für Nachtfahrten (oder rund um die Uhr) mit rotierenden Wachen; auch in der Druckansicht.
+- **Weitere Sprachen**: Kroatisch, Italienisch, Niederländisch.
+- Druckansicht zeigt zusätzlich Kreuz-Mehrweg, Schleusen, Revierhinweise, Wachplan und Kassenbuch.
+
+### Geändert
+- Datenformat Version 3 (Bootsdaten, Crew, Zahler, Wachplan, feste Abfahrten) – ältere Daten werden automatisch übernommen.
+
+### Bekannte Grenzen
+- Die Revierprüfung lädt Daten über die öffentliche Overpass-API; neue Gebiete können 1–3 Minuten dauern (danach aus dem Speicher in Sekunden).
+- Wassertiefen nur auf See (EMODnet, Europa, grob); auf Kanälen und Flüssen wird keine Tiefe geprüft.
+- Kreuzen wird auch auf Binnenstrecken berechnet, auf denen meist ohnehin motort wird.
+
 ## [0.2.0] – 2026-12-03
 
 ### Hinzugefügt

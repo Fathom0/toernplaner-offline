@@ -7,18 +7,13 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [ ] **Missweisung** (WMM-Modell offline) → missweisende Kurse zusätzlich anzeigen – M, ★★★
 - [ ] **Großkreis vs. Loxodrome** umschaltbar für lange Schläge – S, ★
 - [ ] **Strom in die ETA-Berechnung einbeziehen** (Fahrt über Grund aus Strömungsvorhersage) – M, ★★
-- [ ] **Kreuzschläge abschätzen**: bei Am-Wind-Kursen zusätzliche Distanz/Zeit einrechnen (Polardaten) – M, ★★
 
 ## Wasser-Routing & Binnen
-- [ ] **Schiffbarkeit prüfen**: nur Wasserstraßen mit CEMT-Klasse/`boat=yes` nutzen, Tiefgang des Boots berücksichtigen – M, ★★★
-- [ ] **Brückendurchfahrtshöhen** aus OSM prüfen (Masthöhe als Bootsparameter) – M, ★★★
-- [ ] **Schleusenzeiten** in die Etappenplanung einrechnen (Wartezeit, Betriebszeiten) – M, ★★
-- [ ] **Sperrgebiete/Naturschutzgebiete** als Warnung entlang der Route (OSM/OpenSeaMap) – M, ★★
-- [ ] **Mindesttiefe entlang der Route** aus Bathymetrie warnen – L, ★★
+- [ ] **Tidenabhängige Tiefe**: Wasserstand zur Durchfahrtszeit bei der Mindesttiefe berücksichtigen – M, ★★
+- [ ] **Brücken-Öffnungszeiten** in die Zeitplanung einrechnen (wie Schleusen) – S, ★★
 
 ## Wetter
 - [ ] **Wellenhöhe & Böen-Warnung** pro Etappe mit Grenzwerten der Crew – S, ★★
-- [ ] **Wetter-Szenarien**: beste Abfahrtszeit für eine Etappe vorschlagen – M, ★★
 
 ## Karten & Offline
 - [ ] **Import eigener Karten** (MBTiles, georeferenzierte Bilder) – M, ★★
@@ -28,12 +23,10 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 
 ## Planung & Crew
 - [ ] **Törn-Vorlagen** (z. B. „Kornaten 7 Tage“) und Teilen per Datei/Link – S, ★★
-- [ ] **Kassenbuch** mit „wer hat bezahlt“ und Ausgleichsrechnung – M, ★★
-- [ ] **Wachplan** für Nachtfahrten – S, ★
 
 ## Bedienung
+- [ ] **Weitere Sprachen** (Französisch, Polnisch, Spanisch …) – S je Sprache, ★
 - [ ] **Touch-Bedienung** für Rechteck-Auswahl und lange Tastendrücke auf Tablets – S, ★★
-- [ ] **Weitere Sprachen** (Kroatisch, Italienisch, Niederländisch …) – S je Sprache, ★
 
 ## Technik
 - [ ] Synchronisation zwischen Geräten (optional, z. B. über Datei in iCloud/Dropbox) – L
@@ -42,6 +35,18 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 ---
 
 ## Umgesetzt
+
+### Version 0.3.0
+- [x] Kreuzschläge abschätzen (Mehrweg und Zeit bei Am-Wind-Kursen)
+- [x] Schiffbarkeit von Wasserstraßen prüfen (Tiefgang, Breite, Länge, CEMT, boat=no)
+- [x] Brückendurchfahrtshöhen gegen Masthöhe
+- [x] Schleusenzeiten in der Etappenplanung
+- [x] Sperr-, Schutz- und militärische Gebiete als Warnung
+- [x] Mindesttiefe entlang der Route (Bathymetrie)
+- [x] Beste Abfahrtszeit je Etappe
+- [x] Kassenbuch mit Ausgleichsrechnung
+- [x] Wachplan für Nachtfahrten
+- [x] Kroatisch, Italienisch, Niederländisch
 
 ### Version 0.2.0
 - [x] Unterschiedliche Geschwindigkeit pro Etappe (inkl. Motorfahrt)
