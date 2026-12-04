@@ -1107,7 +1107,8 @@
           const r = await TP.osm.loadBounds([b.s, b.w, b.n, b.e], { force, signal });
           places.push(...r);
           if (r.errors && r.errors.length && !errors.includes(t('hz.err.locks'))) errors.push(t('hz.err.locks'));
-          if (r.oldest) { oldest = Math.min(oldest, r.oldest); if (Date.now() - r.oldest >= (TP.osm.MAX_AGE || 7 * DAY)) result.stale = true; }
+          if (r.oldest) oldest = Math.min(oldest, r.oldest);
+          if (r.stale || (r.stale == null && r.oldest && Date.now() - r.oldest >= (TP.osm.MAX_AGE || 7 * DAY))) result.stale = true;
           if (r.missing) result.stale = true;
         }
         lk = evalLocks(path, places);

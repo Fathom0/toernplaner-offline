@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""
+Erzeugt den mitgelieferten Orte-Bestand (Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen)
+aus OpenStreetMap-Rohdaten (Geofabrik-Extrakte, gefiltert mit osmium-tool) als JS-Kacheln unter data/places/.
+
+Voraussetzungen: Python 3 (nur Standardbibliothek), osmium-tool, curl.
+
+  python3 tools/build_places.py                         # weltweit (alle Geofabrik-Kontinente, ~85 GB Download)
+  python3 tools/build_places.py --pbf croatia.pbf --partial   # lokale Datei(en) testen
+  python3 tools/build_places.py --region europe/croatia --partial
+
+Ablauf je Region: Download → osmium tags-filter → osmium export (GeoJSON-Seq) → Auswahl wie die Overpass-Abfrage
+in js/osm.js → Datei löschen. Danach werden die Kacheln geschrieben:
+
+  data/places/index.js     window.TP_PLACES_META = {date, tile, cell, count, complete, tiles:{"45_10": n, …}}
+  data/places/p_45_10.js   window.TP_PLACES_TILE("45_10", [["n123", lat, lng, {tags}], …])
+
+Kacheln: 5° × 5° (20 × 20 Zellen à 0,25° wie in js/osm.js), geladen per <script>, damit es auch über file:// geht.
+Die Einordnung (Hafen/Anker/…) macht die App selbst (TP.osm.classify).
+Läuft monatlich im GitHub-Workflow .github/workflows/places.yml.
+"""
+import argparse, datetime, json, math, os, re, shutil, subprocess, sys, tempfile, time
+
+REGIONS = ['africa', 'antarctica', 'asia', 'australia-oceania', 'central-america', 'europe', 'north-america', 'russia', 'south-america']
+GEOFABRIK = 'https://download.geofabrik.de/{}-latest.osm.pbf'
+TILE = 5            # Grad
+CELL = 0.25         # wie js/osm.js
+
+# Grobfilter für osmium (Feinauswahl in selected())
+FILTERS = [
+    'nwr/leisure=marina,anchorage,mooring',
+    'nwr/seamark:type=harbour,anchorage,anchor_berth,mooring,lock_basin,lock_basin_part,gate',
+    'nwr/harbour=yes', 'nwr/anchorage=yes', 'nwr/mooring=buoy',
+    'nwr/waterway=fuel,lock_gate', 'nwr/amenity=fuel', 'nwr/seamark:small_craft_facility:category',
+    'w/lock=yes',
+]
+
+# Tags, die für die App keine Rolle spielen → weglassen (hält den Bestand klein)
+DROP_RE = re.compile(
+    r'^(source|note|fixme|FIXME|created_by|check_date|survey|attribution|import|is_in|tiger:|gnis:|osak:|nhd:|'
+    r'building|roof|height$|min_height|level|layer$|area$|old_name|alt_name|loc_name|short_name|official_name|'
+    r'seamark:light|seamark:topmark|seamark:fog_signal|seamark:radar|seamark:buoy_|seamark:beacon_|seamark:daymark|'
+    r'seamark:information|seamark:status$|seamark:reflectivity|seamark:radio|description:)'
+)
+KEEP_NAME_LANGS = {'de', 'en', 'hr', 'it', 'nl', 'fr', 'es'}
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def selected(t, typ):
+    """Entspricht der Overpass-Abfrage overpassQuery() in js/osm.js."""
+    g = t.get
+    st = g('seamark:type', '')
+    return bool(
+        g('leisure') in ('marina', 'anchorage', 'mooring')
+        or st in ('harbour', 'anchorage', 'anchor_berth')
+        or (g('harbour') == 'yes' and g('name'))
+        or g('anchorage') == 'yes'
+        or (st == 'mooring' and 'buoy' in g('seamark:mooring:category', ''))
+        or g('mooring') == 'buoy'
+        or g('waterway') in ('fuel', 'lock_gate')
+        or (g('amenity') == 'fuel' and g('boat') == 'yes')
+        or 'fuel_station' in g('seamark:small_craft_facility:category', '')
+        or (typ == 'w' and g('lock') == 'yes' and g('waterway'))
+        or st.startswith('lock_basin')
+        or 'lock' in g('seamark:gate:category', '')
+    )
+
+
+def keep_tag(k):
+    if DROP_RE.match(k):
+        return False
+    m = re.match(r'^name:([a-zA-Z_-]+)$', k)
+    return not (m and m.group(1) not in KEEP_NAME_LANGS)
+
+
+def bbox_centre(geom):
+    """Mittelpunkt der Umgebungsbox (wie Overpass 'out center')."""
+    s = w = math.inf
+    n = e = -math.inf
+
+    def walk(c):
+        nonlocal s, w, n, e
+        if c and isinstance(c[0], (int, float)):
+            w, e, s, n = min(w, c[0]), max(e, c[0]), min(s, c[1]), max(n, c[1])
+        else:
+            for x in c:
+                walk(x)
+    walk(geom['coordinates'])
+    return (s + n) / 2, (w + e) / 2
+
+
+def run(cmd):
+    log('  $ ' + ' '.join(cmd))
+    subprocess.run(cmd, check=True)
+
+
+def process_pbf(pbf, work, out):
+    filt = os.path.join(work, 'filtered.osm.pbf')
+    seq = os.path.join(work, 'filtered.geojsonseq')
+    run(['osmium', 'tags-filter', '--overwrite', '-o', filt, pbf] + FILTERS)
+    run(['osmium', 'export', '--overwrite', '-f', 'geojsonseq', '--add-unique-id=type_id',
+         '--geometry-types=point,linestring,polygon', '-o', seq, filt])
+    added = 0
+    with open(seq, encoding='utf-8') as fh:
+        for line in fh:
+            line = line.strip('\x1e \n')
+            if not line:
+                continue
+            f = json.loads(line)
+            key = str(f.get('id') or '')
+            if not re.match(r'^[nwr]\d+$', key) or key in out:
+                continue
+            tags = f.get('properties') or {}
+            if not selected(tags, key[0]):
+                continue
+            lat, lng = bbox_centre(f['geometry'])
+            if not (math.isfinite(lat) and math.isfinite(lng)):
+                continue
+            out[key] = [key, round(lat, 6), round(lng, 6), {k: v for k, v in tags.items() if keep_tag(k)}]
+            added += 1
+    for p in (filt, seq):
+        if os.path.exists(p):
+            os.remove(p)
+    return added
+
+
+def tile_key(lat, lng):
+    per = int(TILE / CELL)
+    ci, cj = math.floor(lat / CELL + 1e-9), math.floor(lng / CELL + 1e-9)
+    return f'{(ci // per) * TILE}_{(cj // per) * TILE}'
+
+
+def write(out, outdir, complete, source_date):
+    os.makedirs(outdir, exist_ok=True)
+    tiles = {}
+    for key in sorted(out, key=lambda k: (k[0], int(k[1:]))):
+        rec = out[key]
+        tiles.setdefault(tile_key(rec[1], rec[2]), []).append(rec)
+    for f in os.listdir(outdir):   # alte Kacheln entfernen
+        if re.match(r'^p_-?\d+_-?\d+\.js$', f) and (complete or f[2:-3] in tiles) and f[2:-3] not in tiles:
+            os.remove(os.path.join(outdir, f))
+    for tk, recs in tiles.items():
+        lines = [json.dumps(r, ensure_ascii=False, separators=(',', ':'), sort_keys=True) for r in recs]
+        with open(os.path.join(outdir, f'p_{tk}.js'), 'w', encoding='utf-8') as fh:
+            fh.write(f'window.TP_PLACES_TILE("{tk}",[\n' + ',\n'.join(lines) + '\n]);\n')
+    # Namensindex für die Offline-Suche: je Kachel alle Namen, mit \n getrennt
+    names = {}
+    for tk, recs in sorted(tiles.items()):
+        ns = sorted({v for r in recs for k, v in r[3].items() if k in ('name', 'lock_name', 'name:en', 'name:de') and v})
+        if ns:
+            names[tk] = '\n'.join(ns)
+    with open(os.path.join(outdir, 'names.js'), 'w', encoding='utf-8') as fh:
+        fh.write('window.TP_PLACES_NAMES=' + json.dumps(names, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    meta = {'date': source_date, 'tile': TILE, 'cell': CELL, 'count': len(out), 'complete': complete,
+            'tiles': {k: len(v) for k, v in sorted(tiles.items())}}
+    with open(os.path.join(outdir, 'index.js'), 'w', encoding='utf-8') as fh:
+        fh.write('/* Erzeugt von tools/build_places.py – Daten © OpenStreetMap-Mitwirkende, ODbL 1.0 */\n')
+        fh.write('window.TP_PLACES_META=' + json.dumps(meta, separators=(',', ':')) + ';\n')
+    return meta
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--region', action='append', help='Geofabrik-Region, z. B. europe oder europe/croatia (mehrfach möglich)')
+    ap.add_argument('--pbf', action='append', help='lokale .osm.pbf-Datei(en) statt Download')
+    ap.add_argument('--partial', action='store_true', help='kein vollständiger Weltbestand (App lädt fehlende Gebiete weiter online)')
+    ap.add_argument('--work', help='Arbeitsverzeichnis für Downloads (Standard: temporär)')
+    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'places'))
+    a = ap.parse_args()
+    if not shutil.which('osmium'):
+        sys.exit('osmium-tool fehlt (brew install osmium-tool / apt install osmium-tool)')
+    work = a.work or tempfile.mkdtemp(prefix='places-')
+    os.makedirs(work, exist_ok=True)
+    out, t0 = {}, time.time()
+    sources = [('pbf', p) for p in (a.pbf or [])] + [('region', r) for r in (a.region or ([] if a.pbf else REGIONS))]
+    for kind, src in sources:
+        t1 = time.time()
+        if kind == 'pbf':
+            pbf = src
+        else:
+            pbf = os.path.join(work, src.replace('/', '_') + '.osm.pbf')
+            run(['curl', '-fsSL', '--retry', '5', '--retry-delay', '30', '-o', pbf, GEOFABRIK.format(src)])
+        n = process_pbf(pbf, work, out)
+        if kind == 'region':
+            os.remove(pbf)
+        log(f'{src}: {n} Orte, {(time.time() - t1) / 60:.1f} min (gesamt {len(out)})')
+    date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+    complete = not a.partial and not a.pbf and not a.region
+    meta = write(out, os.path.abspath(a.out), complete, date)
+    log(f'Fertig: {meta["count"]} Orte in {len(meta["tiles"])} Kacheln, {(time.time() - t0) / 60:.1f} min')
+
+
+if __name__ == '__main__':
+    main()

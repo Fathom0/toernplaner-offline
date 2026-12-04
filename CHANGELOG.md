@@ -5,6 +5,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ## [Unreleased]
 
+### Hinzugefügt
+- **Häfen, Ankerplätze, Bojenfelder, Tankstellen und Schleusen weltweit mitgeliefert** (`data/places`): sofort und ohne Internet auswählbar, auch in der Offline-Suche und der Schleusenprüfung. Geladen werden nur die 5°-Kacheln des sichtbaren Bereichs.
+- Generator `tools/build_places.py` (Geofabrik-Extrakte + osmium) und GitHub-Workflow, der den Bestand monatlich neu erzeugt und committet.
+- Offline-Tab zeigt Umfang und Stand des mitgelieferten Bestands.
+
+### Geändert
+- Online-Auffrischung über Overpass erst, wenn der mitgelieferte Bestand eines Gebiets älter als 45 Tage ist (vorher bei jedem neuen Gebiet).
+
 ## [0.3.0] – 2026-12-03
 
 ### Hinzugefügt

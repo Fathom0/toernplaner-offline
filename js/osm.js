@@ -303,14 +303,70 @@
     return locks.concat(others.filter(p => p.name || p.kind !== 'marina' || p.tags.leisure === 'marina' || p.tags['seamark:type'] === 'harbour'));
   }
 
+  /* ======================= Mitgelieferter Bestand (data/places, tools/build_places.py) ======================= */
+  const BUNDLE_MAX_AGE = 45 * 24 * 3600 * 1000;   // monatlich neu erzeugt → so lange ohne Online-Abruf gültig
+  const BASE = (() => {
+    const cs = document.currentScript, src = cs && cs.src || '';
+    return /js\/osm\.js(\?.*)?$/.test(src) ? src.replace(/js\/osm\.js(\?.*)?$/, 'data/places/') : 'data/places/';
+  })();
+  const TYPES = { n: 'node', w: 'way', r: 'relation' };
+  const bundle = { tiles: new Map(), raw: new Map(), cells: new Map(), names: null };
+  const bundleMeta = () => { const m = window.TP_PLACES_META; return m && m.tiles && m.tile ? m : null; };
+  // Kachel-Dateien rufen diese Funktion beim Laden auf
+  window.TP_PLACES_TILE = (tk, recs) => { bundle.raw.set(tk, recs); };
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const el = document.createElement('script'); el.src = src; el.async = true;
+      el.onload = () => { el.remove(); res(); }; el.onerror = () => { el.remove(); rej(new Error('nicht gefunden: ' + src)); };
+      document.head.appendChild(el);
+    });
+  }
+  const tileOfCell = (i, j, m) => { const per = Math.round(m.tile / CELL); return `${Math.floor(i / per) * m.tile}_${Math.floor(j / per) * m.tile}`; };
+  const parseCellKey = key => { const p = key.split(':'); return { i: cellIdx(+p[1]), j: cellIdx(+p[2]) }; };
+  /** Kachel laden → Zellen füllen. Rückgabe true, wenn die Kachel abgedeckt ist (auch leer) */
+  function loadTile(tk, m) {
+    if (bundle.tiles.has(tk)) return bundle.tiles.get(tk);
+    const pr = (async () => {
+      if (!m.tiles[tk]) return !!m.complete;   // vollständiger Weltbestand: fehlende Kachel = keine Orte
+      try { await loadScript(`${BASE}p_${tk}.js`); } catch (e) { console.warn('osm bundle', e); return false; }
+      const recs = bundle.raw.get(tk) || []; bundle.raw.delete(tk);
+      for (const r of recs) {
+        const p = fromElement({ type: TYPES[r[0][0]], id: r[0].slice(1), lat: r[1], lon: r[2], tags: r[3] || {} });
+        if (!p) continue;
+        const k = cellKey(p.lat, p.lng); (bundle.cells.get(k) || bundle.cells.set(k, []).get(k)).push(p);
+      }
+      return true;
+    })();
+    bundle.tiles.set(tk, pr); return pr;
+  }
+  /** Zelle aus dem mitgelieferten Bestand → {ts, data, bundle:true} | null */
+  async function bundleCell(key) {
+    const m = bundleMeta(); if (!m) return null;
+    const { i, j } = parseCellKey(key);
+    if (!(await loadTile(tileOfCell(i, j, m), m))) return null;
+    return { ts: Date.parse(m.date) || 0, data: bundle.cells.get(key) || [], bundle: true };
+  }
+  /** Kacheln, deren Namen den Suchbegriff enthalten (Namensindex names.js) */
+  async function bundleSearchTiles(q) {
+    const m = bundleMeta(); if (!m) return [];
+    if (!bundle.names) bundle.names = loadScript(BASE + 'names.js').then(() => window.TP_PLACES_NAMES || {}, () => ({}));
+    const idx = await bundle.names; const out = [];
+    for (const tk in idx) if (norm(idx[tk]).includes(q)) out.push(tk);
+    return out;
+  }
+  function bundleInfo() { const m = bundleMeta(); return m ? { date: m.date, count: m.count, tiles: Object.keys(m.tiles).length, complete: !!m.complete } : null; }
+
   /* ======================= Laden ======================= */
   const mem = new Map();  // Zellen-Schlüssel → {ts, data}
   async function getCell(key) {
-    if (mem.has(key)) return mem.get(key);
-    let e = null; try { e = await TP.db.get('osm', key); } catch { }
-    if (e) mem.set(key, e);
-    return e;
+    let e = mem.get(key) || null;
+    if (!e) { try { e = await TP.db.get('osm', key); } catch { } if (e) mem.set(key, e); }
+    // mitgelieferter Bestand, wenn kein (neuerer) eigener Abruf vorliegt
+    const b = await bundleCell(key);
+    return b && (!e || e.ts < b.ts) ? b : e;
   }
+  const maxAgeOf = e => e && e.bundle ? BUNDLE_MAX_AGE : MAX_AGE;
+  const isStale = e => !!e && Date.now() - e.ts >= maxAgeOf(e);
   async function putCell(key, data) {
     const e = { ts: Date.now(), data }; mem.set(key, e);
     try { await TP.db.put('osm', key, e); } catch { }
@@ -322,7 +378,7 @@
     for (const c of cells) {
       const e = await getCell(c.key);
       if (e) entries[c.key] = e;
-      if (!e || force || Date.now() - e.ts >= MAX_AGE) need.push(c);
+      if (!e || force || isStale(e)) need.push(c);
     }
     const res = { entries, tooLarge: false, errors: [], fetched: 0, stale: 0 };
     if (need.length && !cacheOnly && TP.net.isOnline()) {
@@ -340,7 +396,7 @@
         }
       }
     }
-    res.stale = cells.filter(c => entries[c.key] && Date.now() - entries[c.key].ts >= MAX_AGE).length;
+    res.stale = cells.filter(c => isStale(entries[c.key])).length;
     return res;
   }
   const inBounds = (p, b) => p.lat >= b.south && p.lat <= b.north && p.lng >= b.west && p.lng <= b.east;
@@ -356,7 +412,7 @@
     for (const c of cells) { const e = r.entries[c.key]; if (!e) { missing++; continue; } oldest = Math.min(oldest, e.ts); raw.push(...e.data); }
     // Nachbarn für Gruppierung über Zellgrenzen: alle Rohorte der Zellen, Filter erst nach dem Gruppieren
     const out = groupPlaces(raw).filter(p => inBounds(p, b));
-    out.tooLarge = r.tooLarge; out.errors = r.errors; out.missing = missing; out.oldest = isFinite(oldest) ? oldest : null; out.cells = cells.length;
+    out.tooLarge = r.tooLarge; out.errors = r.errors; out.missing = missing; out.oldest = isFinite(oldest) ? oldest : null; out.cells = cells.length; out.stale = r.stale;
     return out;
   }
 
@@ -828,13 +884,22 @@
     const q = norm(query); if (!q) return [];
     let all = []; try { all = await TP.db.getAll('osm', 'cell:'); } catch { }
     const raw = []; all.forEach(e => e && e.data && raw.push(...e.data));
+    // mitgelieferter Bestand: nur Kacheln laden, deren Namensindex passt
+    const m = bundleMeta();
+    if (m) {
+      for (const tk of (await bundleSearchTiles(q)).slice(0, 12)) await loadTile(tk, m);
+      bundle.cells.forEach(list => raw.push(...list));
+    }
     const hit = p => [p.name, p.tags && p.tags.lock_name, p.tags && p.tags['name:en'], p.tags && p.tags['name:de'], p.waterwayName].some(n => n && norm(n).includes(q));
-    return groupPlaces(raw.filter(p => hit(p) || (p.kind === 'lock'))).filter(hit)
+    // Schleusen: Treffer plus nahe Tore/Kammern (für die Gruppierung), nicht alle geladenen Schleusen
+    const hits = raw.filter(hit), hitLocks = hits.filter(p => p.kind === 'lock');
+    const near = hitLocks.length ? raw.filter(p => p.kind === 'lock' && !hit(p) && hitLocks.some(h => Math.abs(h.lat - p.lat) < 0.02 && Math.abs(h.lng - p.lng) < 0.03)) : [];
+    return groupPlaces(hits.concat(near)).filter(hit)
       .sort((a, b) => (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1) || prio(b) - prio(a)).slice(0, limit);
   }
   async function stats() {
     const c = p => TP.db.countPrefix('osm', p).catch(() => 0);
-    return { cells: await c('cell:'), details: await c('det:'), images: await TP.db.countPrefix('media', 'osmimg:').catch(() => 0) };
+    return { cells: await c('cell:'), details: await c('det:'), images: await TP.db.countPrefix('media', 'osmimg:').catch(() => 0), bundle: bundleInfo() };
   }
   async function clear() {
     mem.clear(); urlCache.forEach(u => URL.revokeObjectURL(u)); urlCache.clear();
@@ -842,10 +907,10 @@
   }
 
   TP.osm = {
-    KINDS, CELL, MAX_AGE,
+    KINDS, CELL, MAX_AGE, BUNDLE_MAX_AGE, bundleInfo,
     loadBounds, details, imageUrl, createLayer, renderInfo, downloadArea, estimateCells, search, stats, clear,
     displayName, icon: kind => svg(kind),
     // intern / für Tests
-    classify, cellKey, cellsForBounds, makeBatches, groupPlaces, groupLocks, extractFacts, extractCosts, buildLinks, overpassQuery, fromElement, parseImageTag,
+    classify, cellKey, cellsForBounds, makeBatches, groupPlaces, groupLocks, extractFacts, extractCosts, buildLinks, overpassQuery, fromElement, parseImageTag, bundleCell, _bundle: bundle,
   };
 })(window.TP);

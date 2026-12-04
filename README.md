@@ -26,7 +26,7 @@ Es wird nichts installiert und kein Build-Schritt benötigt. Die Bibliothek [Lea
 | Seezeichen (Overlay) | OpenSeaMap | ✅ |
 | Wassertiefe (Overlay, Europa) | EMODnet Bathymetry | ✅ |
 | Ortsnamen (Overlay) | Esri World Boundaries and Places | ✅ |
-| Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen | OpenStreetMap (Overpass) | ✅ |
+| Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen | OpenStreetMap (weltweit mitgeliefert, online per Overpass ergänzt) | ✅ immer |
 | Windpfeile mit Zeitregler | Open-Meteo | ✅ (Vorhersage zwischengespeichert) |
 
 Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwerkzeug** (Lineal) für Distanz und Peilung.
@@ -55,7 +55,8 @@ Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Eta
 ### Häfen, Ankerplätze & Schleusen
 - Erscheinen ab Zoomstufe 9 auf der Karte. Klick → **„Zur Route“** oder **„Infos“**.
 - Infos: Bilder (Wikimedia Commons/Wikidata), Beschreibung (Wikipedia/OSM), **Kosten** (soweit in OSM erfasst), Ausstattung (Strom, Wasser, Duschen, Tankstelle …), Kontakt, UKW-Kanal; bei **Schleusen** Kammerabmessungen, max. Tiefgang/Durchfahrtshöhe, Betriebszeiten.
-- Daten werden lokal gespeichert und **wöchentlich automatisch aktualisiert** (manuell über „Aktualisieren“).
+- **Weltweit mitgeliefert** (Ordner `data/places`): sofort und ohne Internet auswählbar, ohne vorheriges Laden. Der Bestand wird monatlich automatisch aus OpenStreetMap neu erzeugt (GitHub-Workflow) und kommt mit `git pull`.
+- Online werden Gebiete, deren Bestand älter als 45 Tage ist, über Overpass aufgefrischt; „Aktualisieren“ lädt sofort neu. Bilder und Wikipedia-Beschreibungen werden beim Öffnen der Infos geladen (vorab: Offline-Tab).
 - Eigene Notizen, **Bewertung und Fotos** zu jedem Ort.
 
 ### Eigene Orte
@@ -79,7 +80,7 @@ Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Eta
 - **Offline-Modus** (keine Netzanfragen), Speicherübersicht, Löschen pro Datenart.
 
 ### Suche
-- Offline: eigene Orte, gespeicherte Häfen/Schleusen, Wegpunkte, Koordinaten (`43°30,5' N 16°26,1' E`, `N 43 30.5 E 16 26.1`, `43.508 16.435` …).
+- Offline: eigene Orte, Häfen/Schleusen weltweit (mitgelieferter Bestand), Wegpunkte, Koordinaten (`43°30,5' N 16°26,1' E`, `N 43 30.5 E 16 26.1`, `43.508 16.435` …).
 - Online: Ortsnamen über OpenStreetMap Nominatim.
 
 ### Export & Sicherung
@@ -103,6 +104,9 @@ js/state.js                 Datenmodell, Migration, Etappenberechnung, Undo/Redo
 js/tiles.js                 Rasterkacheln, Offline-Cache, Gebiets-Download, Kartenbild für Druck
 js/mvt.js, js/routing.js    Vektorkachel-Decoder, Wasser-Routing (Land-Umfahrung)
 js/osm.js                   Häfen/Ankerplätze/Schleusen aus OSM, Details, Bilder
+data/places/                mitgelieferter Orte-Bestand (5°-Kacheln, Namensindex) – wird erzeugt
+tools/build_places.py       erzeugt data/places aus Geofabrik-Extrakten (osmium)
+.github/workflows/places.yml  monatliche Aktualisierung des Orte-Bestands
 js/weather.js               Wind, Strom, Gezeiten, Kreuzen, beste Abfahrt, Windlayer
 js/hazards.js               Revierprüfung: Brücken, Schleusen, Schiffbarkeit, Sperrgebiete, Tiefe
 js/i18n-more.js             Kroatisch, Italienisch, Niederländisch
@@ -120,6 +124,15 @@ lib/                        Leaflet 1.9.4 (BSD-2-Clause)
 ### Tests
 `tests/index.html` im Browser öffnen (am besten über `Törnplaner starten.command` bzw. einen lokalen Webserver). Mit `?online=1` laufen zusätzlich Tests gegen die echten Datendienste, mit `?filter=routing` nur ein Teil.
 
+### Orte-Bestand selbst erzeugen
+Benötigt `osmium-tool` (macOS: `brew install osmium-tool`). Weltweit lädt das Skript alle Geofabrik-Kontinente (~85 GB, nacheinander, werden wieder gelöscht):
+
+```bash
+python3 tools/build_places.py --work /pfad/mit/viel/platz
+```
+
+Zum Ausprobieren mit einer Region: `python3 tools/build_places.py --region europe/croatia --partial`. Normalerweise erledigt das der Workflow „Orte-Bestand aktualisieren“ (monatlich oder manuell unter *Actions*).
+
 ### Technische Notizen
 - Klassische Skripte ohne Build-Schritt, alles am globalen Objekt `TP`; daher auch per `file://` lauffähig.
 - IndexedDB-Stores: `tiles` (Rasterkacheln), `kv` (Törns, Orte, Einstellungen, Schema-Version), `vt` (Wasser-Vektorkacheln), `osm`, `wx`, `media` (Fotos, Ortsbilder).
@@ -130,7 +143,7 @@ lib/                        Leaflet 1.9.4 (BSD-2-Clause)
 - Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Bitte die [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) beachten.
 - Seezeichen: © OpenSeaMap (CC BY-SA).
 - Wasserflächen fürs Routing: © OpenStreetMap-Mitwirkende über [OpenFreeMap](https://openfreemap.org) (OpenMapTiles-Schema).
-- Häfen/Schleusen: © OpenStreetMap-Mitwirkende (ODbL) über die Overpass API; Bilder: Wikimedia Commons (Lizenz/Autor werden je Bild angezeigt); Beschreibungen: Wikipedia (CC BY-SA).
+- Häfen/Schleusen: © OpenStreetMap-Mitwirkende (ODbL 1.0) – mitgelieferter Bestand aus [Geofabrik](https://download.geofabrik.de)-Extrakten, Ergänzung über die Overpass API; Bilder: Wikimedia Commons (Lizenz/Autor werden je Bild angezeigt); Beschreibungen: Wikipedia (CC BY-SA).
 - Wetter, Strömung, Gezeiten: [Open-Meteo](https://open-meteo.com) (CC BY 4.0) – Modelldaten, keine amtlichen Gezeitentafeln.
 - Wassertiefe: © EMODnet Bathymetry Consortium.
 - Leaflet: BSD-2-Clause.
