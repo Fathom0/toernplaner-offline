@@ -16,7 +16,10 @@
   const NM_PER_WORLD = 40075016.686 / 1852; // Erdumfang in sm (Äquator)
   const TEMPLATE_URL = 'https://tiles.openfreemap.org/planet';
   const LAYERS = ['water', 'waterway'];
-  R.DEFAULT_ZOOMS = [8, 10, 12, 13];        // Vorab-Download für offline (route() nutzt sonst Eltern-Kacheln)
+  R.DEFAULT_ZOOMS = [8, 10, 12, 13];
+  // Abstand zur Küste: Zellen näher als der Wunschabstand kosten bis zu (1+COAST_K)-fach – die Route hält sich
+  // dadurch auf offener See frei und in Engstellen/Kanälen in der Mitte (Fahrwasser), statt an der Küste zu kleben.
+  R.DEFAULT_CLEARANCE_NM = 0.5; R.COAST_K = 4; R.MAX_CLR_CELLS = 60;        // Vorab-Download für offline (route() nutzt sonst Eltern-Kacheln)
 
   TP.i18n.add({
     de: {
@@ -276,7 +279,7 @@
       }
       hi[p] = li; hk[p] = lk; return top;
     };
-    const gx = goal % W, gy = (goal / W) | 0, S2 = Math.SQRT2, K = 3;
+    const gx = goal % W, gy = (goal / W) | 0, S2 = Math.SQRT2, K = R.COAST_K;
     const h = i => { const dx = Math.abs(i % W - gx), dy = Math.abs(((i / W) | 0) - gy); return HW * (dx > dy ? dx + (S2 - 1) * dy : dy + (S2 - 1) * dx); };
     const mul = i => { const d = dist[i]; if (d >= clrU) return 1; const t = (clrU - d) / clrU; return 1 + K * t * t; };
     g[start] = 0; par[start] = -1; push(start, h(start));
@@ -325,19 +328,35 @@
   }
 
   /**
-   * Glättung: Zellpfad → wenige Punkte (Zellkoordinaten). Eine Abkürzung ist nur erlaubt, wenn sie
-   * über Wasser führt und nicht (mehr als eine Zelle) näher ans Land kommt als min(Wunschabstand, engste Stelle des Pfads dazwischen).
+   * Sichtlinie pts[i]→pts[j], die dem Landabstand des A*-Pfads folgt: jede Probe muss über Wasser liegen und
+   * mindestens so weit vom Land entfernt sein wie der Pfad an der entsprechenden Stelle (höchstens 1 Zelle weniger,
+   * gedeckelt beim Wunschabstand). So zieht die Glättung die Route nicht wieder an die Küste, nur weil Start
+   * oder Ziel (Hafen) nah am Land liegen.
    */
+  function losFollow(G, cells, pts, i, j, clrU) {
+    const { W, H, mask, dist } = G, p = pts[i], q = pts[j];
+    const dx = q[0] - p[0], dy = q[1] - p[1], n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.35));
+    for (let s = 0; s <= n; s++) {
+      const x = Math.floor(p[0] + dx * s / n), y = Math.floor(p[1] + dy * s / n);
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      const c = y * W + x; if (!mask[c]) return false;
+      const d = dist[c]; if (d >= clrU) continue;
+      const ref = Math.min(clrU, dist[cells[i + Math.round((j - i) * s / n)]]);
+      if (d < Math.max(1, ref - 3)) return false;
+    }
+    return true;
+  }
+
+  /** Glättung: Zellpfad → wenige Punkte (Zellkoordinaten); Abkürzungen nur über Wasser und ohne näher ans Land zu rücken als der Pfad */
   function smooth(G, cells, clrU, first, last) {
     const W = G.W, dist = G.dist;
     const pts = cells.map(i => [i % W + 0.5, ((i / W) | 0) + 0.5]);
     if (first) pts[0] = first; if (last) pts[pts.length - 1] = last;
     const out = [pts[0]]; let i = 0;
     while (i < pts.length - 1) {
-      let best = i + 1, minD = Math.min(dist ? dist[cells[i]] : 0, dist ? dist[cells[i + 1]] : 0);
+      let best = i + 1;
       for (let j = i + 1; j < pts.length; j++) {
-        if (dist) minD = Math.min(minD, dist[cells[j]]);
-        if (los(G, pts[i], pts[j], dist ? Math.max(1, Math.min(clrU, minD - 3)) : 0)) best = j;
+        if (dist ? losFollow(G, cells, pts, i, j, clrU) : los(G, pts[i], pts[j], 0)) best = j;
         else if (j - best > 60) break;
       }
       out.push(pts[best]); i = best;
@@ -419,7 +438,7 @@
 
   /** Kern von route() ohne Feinprüfung (opts.minZ: kleinster Datenzoom) */
   async function routeCore(a, b, opts) {
-    const { onProgress, signal } = opts, clearanceNm = opts.clearanceNm ?? 0.05;
+    const { onProgress, signal } = opts, clearanceNm = +opts.clearanceNm > 0 ? +opts.clearanceNm : R.DEFAULT_CLEARANCE_NM;
     const D = TP.nav.rhumb(a, b).dist;
     if (D > MAX_NM) return fail('too-far', 'routing.tooFar', { max: MAX_NM });
     if (D < 1e-4) return { ok: true, path: [{ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }], dist: D };
@@ -441,7 +460,7 @@
       if (G.missing === G.total) { anyMissing = true; return null; }
       if (G.missing) anyMissing = true;
       const cellNm = nmPerUnit(lat) / G.s;
-      const clrU = Math.round(3 * Math.max(1.5, Math.min(10, clearanceNm / cellNm)));
+      const clrU = Math.round(3 * Math.max(1.5, Math.min(R.MAX_CLR_CELLS, clearanceNm / cellNm)));
       const snapR = Math.max(3, Math.min(80, Math.ceil(0.25 / cellNm)));
       prog(base + span * 0.55, TP.t('routing.progSearch'));
       const res = await solveGrid(G, toCell(G, a), toCell(G, b), {
@@ -615,5 +634,5 @@
   R.clear = async () => { lru.clear(); try { await TP.db.clear('vt'); } catch { } };
 
   /* intern, für Tests */
-  R._ = { lng2n, lat2n, n2lng, n2lat, rasterize, distanceTransform, applyAvoid, astar, smooth, los, snap, solveGrid, buildGrid, pickZoom, tileRange, padBB, toCell, toLL };
+  R._ = { lng2n, lat2n, n2lng, n2lat, rasterize, distanceTransform, applyAvoid, astar, smooth, los, losFollow, snap, solveGrid, buildGrid, pickZoom, tileRange, padBB, toCell, toLL };
 })(window.TP);

@@ -131,6 +131,18 @@
     for (let i = 1; i < r.pts.length; i++) T.ok(RI.los(G, r.pts[i - 1], r.pts[i], 6), 'zu nah am Land');
   });
 
+  T.test('routing: Küstenabstand – Route löst sich von der Küste und fährt in Kanälen mittig', async () => {
+    // Kanal zwischen zwei Küsten (Land y<10 und y>=70), Start und Ziel dicht an der oberen Küste
+    const mk = () => gridFrom(300, 80, (x, y) => y < 10 || y >= 70);
+    const midY = r => { let best = null; for (const p of r.pts) if (!best || Math.abs(p[0] - 150) < Math.abs(best[0] - 150)) best = p; return best[1]; };
+    const near = await RI.solveGrid(mk(), [5, 12], [295, 12], { clrU: 6 });
+    const wide = await RI.solveGrid(mk(), [5, 12], [295, 12], { clrU: 3 * 30 });
+    T.ok(near.ok && wide.ok);
+    T.ok(midY(near) < 16, 'kleiner Abstand: an der Küste (y=' + midY(near).toFixed(1) + ')');
+    T.ok(midY(wide) > 28 && midY(wide) < 52, 'großer Abstand: Richtung Kanalmitte (y=' + midY(wide).toFixed(1) + ')');
+    T.ok(TP.routing.DEFAULT_CLEARANCE_NM >= 0.3, 'Standard-Küstenabstand');
+  });
+
   T.test('routing: too-far / Projektion / Kachelzählung', async () => {
     const r = await TP.routing.route({ lat: 43, lng: 5 }, { lat: 36, lng: 15 });
     T.eq(r.ok, false); T.eq(r.code, 'too-far'); T.ok(r.message && r.message.includes('400'), r.message);

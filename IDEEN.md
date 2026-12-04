@@ -9,6 +9,7 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [ ] **Strom in die ETA-Berechnung einbeziehen** (Fahrt über Grund aus Strömungsvorhersage) – M, ★★
 
 ## Wasser-Routing & Binnen
+- [ ] **Betonnte Fahrwasser und empfohlene Kurse bevorzugen** (OpenSeaMap `fairway`, `recommended_track`, `navigation_line` – als mitgelieferter Bestand wie die Häfen) – M, ★★★
 - [ ] **Brücken-Öffnungszeiten** in die Zeitplanung einrechnen (wie Schleusen) – S, ★★
 
 ## Wetter
@@ -39,6 +40,7 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [x] Häfen, Ankerplätze, Schleusen weltweit mitgeliefert (ohne vorheriges Laden)
 - [x] Tidenabhängige Tiefe (Wasserstand zur Durchfahrtszeit, Wartezeit auf Wasser)
 - [x] Weitere Sprachen: Französisch, Spanisch, Polnisch
+- [x] Routenfindung mit Wunschabstand zur Küste, mittig in Engstellen
 
 ### Version 0.3.0
 - [x] Kreuzschläge abschätzen (Mehrweg und Zeit bei Am-Wind-Kursen)

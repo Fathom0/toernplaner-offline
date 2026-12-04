@@ -34,7 +34,7 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 ### Törn- und Routenplanung
 - Mehrere Törns anlegen, duplizieren, löschen; **Rückgängig/Wiederholen** mit ⌘/Strg+Z.
 - **Route planen**: Klick setzt Wegpunkt, Ziehen verschiebt, Klick auf eine Teilstrecke fügt einen Punkt ein, `Entf` löscht den letzten Punkt, `Esc` beendet den Modus.
-- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser).
+- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser). Die Route hält einen **Wunschabstand zur Küste** (Bootsdaten, Standard 0,5 sm) und fährt in Kanälen, Sunden und Hafeneinfahrten möglichst **mittig**; wo es enger ist, geht sie trotzdem durch.
 - **Etappenziele (⚓)** = Übernachtungen → Tagesetappen, optional Liegetage. **Pausen (☕)** verlängern eine Etappe, ohne sie zu beenden.
 - Pro Etappe: eigene Ø-Fahrt, Motorfahrt, Liegegebühr, **Ausweichhäfen**.
 - Pro Schlag: Distanz (sm), rechtweisender Kurs, Dauer, **Wind** (Richtung/Stärke), **Strom** (mitlaufend/gegenan) und **Am-Wind-Warnung**.

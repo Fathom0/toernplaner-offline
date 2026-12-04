@@ -11,8 +11,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Offline-Tab zeigt Umfang und Stand des mitgelieferten Bestands.
 - **Tidenabhängige Tiefe**: flache Stellen der Revierprüfung werden mit dem Wasserstand (Open-Meteo-Gezeitenmodell) zur Durchfahrtszeit bewertet; „ausreichend bei Durchfahrt“, „genug Wasser erst ab …“ (Wartezeit fließt in die Etappenzeit ein) oder „auch mit Gezeit zu flach“.
 - **Weitere Sprachen**: Französisch, Spanisch, Polnisch.
+- **Wunschabstand zur Küste** in den Bootsdaten (Standard 0,5 sm) für die automatische Routenfindung.
 
 ### Geändert
+- **Routenfindung hält Abstand zur Küste**: statt ~0,05 sm jetzt 0,5 sm Wunschabstand mit stärkerem Aufschlag in Landnähe; in Engstellen fährt die Route mittig. Die Glättung zieht die Route nicht mehr an die Küste zurück, nur weil Start oder Ziel im Hafen liegen (Testrouten: Anteil < 0,2 sm vor Land z. B. Trogir–Split 63 % → 15 %, Split–Hvar 19 % → 4 %).
 - Online-Auffrischung über Overpass erst, wenn der mitgelieferte Bestand eines Gebiets älter als 45 Tage ist (vorher bei jedem neuen Gebiet).
 
 ### Bekannte Grenzen

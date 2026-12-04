@@ -208,7 +208,7 @@
     }
     const busy = A.busy(TP.t('route.computing'));
     let res;
-    try { res = await TP.routing.route(a, b, { boat: boatOf(t), avoid: extra.avoid || [], signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('route.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`) }); }
+    try { res = await TP.routing.route(a, b, { boat: boatOf(t), clearanceNm: +boatOf(t).coastNm || undefined, avoid: extra.avoid || [], signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('route.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`) }); }
     catch (e) { res = { ok: false, code: 'error', message: e.message }; }
     finally { busy.done(); }
     const t2 = St.active(); if (!t2 || t2.id !== t.id) return;

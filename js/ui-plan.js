@@ -51,7 +51,7 @@
     el.innerHTML = `
       <h3>${TP.t('boat.title')}</h3>
       <label class="fld">${TP.t('boat.name')}<input type="text" data-boat="name" value="${esc(b.name)}" placeholder="${TP.t('boat.namePh')}"></label>
-      <div class="grid2">${boatFld('length', 0.1, 'm')}${boatFld('beam', 0.1, 'm')}${boatFld('draft', 0.1, 'm')}${boatFld('airDraft', 0.5, 'm')}${boatFld('depthMargin', 0.1, 'm')}${boatFld('tackAngle', 1, '°')}</div>
+      <div class="grid2">${boatFld('length', 0.1, 'm')}${boatFld('beam', 0.1, 'm')}${boatFld('draft', 0.1, 'm')}${boatFld('airDraft', 0.5, 'm')}${boatFld('depthMargin', 0.1, 'm')}${boatFld('tackAngle', 1, '°')}${boatFld('coastNm', 0.1, TP.t('unit.nm'))}</div>
       <p class="small muted">${TP.t('boat.hint')}</p>
       <h3 style="margin-top:18px">${TP.t('crew.title')}</h3>
       <div class="members">${ms.map(m => `<div class="row" data-mid="${m.id}"><input type="text" class="grow" data-f="mname" value="${esc(m.name)}" placeholder="${TP.t('crew.namePh')}"><button class="icon-btn" data-a="delMember" title="${TP.t('act.delete')}">✕</button></div>`).join('')}</div>
@@ -148,7 +148,7 @@
       'cost.fuelCalc': 'Dieselbedarf schätzen', 'cost.motorInfo': 'Etappen unter Motor: {nm} sm, ca. {h} h.', 'cost.lph': 'Verbrauch (l/h)', 'cost.price': 'Preis pro Liter',
       'cost.cat.charter': 'Charter', 'cost.cat.mooring': 'Liegeplatz/Boje', 'cost.cat.fuel': 'Diesel', 'cost.cat.food': 'Proviant/Essen', 'cost.cat.transfer': 'Anreise', 'cost.cat.other': 'Sonstiges',
       'boat.title': 'Boot', 'boat.name': 'Name/Typ', 'boat.namePh': 'z. B. Bavaria 41', 'boat.length': 'Länge', 'boat.beam': 'Breite', 'boat.draft': 'Tiefgang',
-      'boat.airDraft': 'Masthöhe über Wasser', 'boat.depthMargin': 'Sicherheit unter dem Kiel', 'boat.tackAngle': 'Wendewinkel zum Wind',
+      'boat.airDraft': 'Masthöhe über Wasser', 'boat.depthMargin': 'Sicherheit unter dem Kiel', 'boat.tackAngle': 'Wendewinkel zum Wind', 'boat.coastNm': 'Wunschabstand zur Küste',
       'boat.hint': 'Werden für Brückenhöhen, Schleusen, Wassertiefe, Schiffbarkeit und Kreuzschläge genutzt. Leer = nicht prüfen.',
       'crew.title': 'Crew', 'crew.add': 'Person', 'crew.namePh': 'Name', 'crew.fromList': 'Aus der Crew-Liste',
       'cash.title': 'Kassenbuch', 'cash.paidBy': 'Bezahlt von', 'cash.nobody': '– Kasse/offen –', 'cash.labelPh': 'Wofür?', 'cash.member': 'Person', 'cash.paid': 'bezahlt', 'cash.share': 'Anteil', 'cash.balance': 'Saldo',
@@ -164,7 +164,7 @@
       'cost.fuelCalc': 'Estimate fuel', 'cost.motorInfo': 'Stages under engine: {nm} nm, approx. {h} h.', 'cost.lph': 'Consumption (l/h)', 'cost.price': 'Price per litre',
       'cost.cat.charter': 'Charter', 'cost.cat.mooring': 'Berth/buoy', 'cost.cat.fuel': 'Fuel', 'cost.cat.food': 'Provisions/food', 'cost.cat.transfer': 'Travel', 'cost.cat.other': 'Other',
       'boat.title': 'Boat', 'boat.name': 'Name/type', 'boat.namePh': 'e.g. Bavaria 41', 'boat.length': 'Length', 'boat.beam': 'Beam', 'boat.draft': 'Draft',
-      'boat.airDraft': 'Air draft (mast height)', 'boat.depthMargin': 'Under-keel clearance', 'boat.tackAngle': 'Tacking angle to wind',
+      'boat.airDraft': 'Air draft (mast height)', 'boat.depthMargin': 'Under-keel clearance', 'boat.tackAngle': 'Tacking angle to wind', 'boat.coastNm': 'Preferred distance off the coast',
       'boat.hint': 'Used for bridge clearances, locks, water depth, navigability and tacking. Empty = don’t check.',
       'crew.title': 'Crew', 'crew.add': 'Person', 'crew.namePh': 'Name', 'crew.fromList': 'From the crew list',
       'cash.title': 'Cash book', 'cash.paidBy': 'Paid by', 'cash.nobody': '– kitty/open –', 'cash.labelPh': 'What for?', 'cash.member': 'Person', 'cash.paid': 'paid', 'cash.share': 'share', 'cash.balance': 'balance',
