@@ -537,6 +537,15 @@
     const report = (f, txt) => { try { opts.onProgress && opts.onProgress(f, txt); } catch { } };
     const res = await routeCore(a, b, Object.assign({}, opts, { onProgress: (f, txt) => report(f * 0.85, txt) }));
     if (!res.ok || opts._noPolish || res.path.length > 400) { if (res.ok) prog1(opts); return res; }
+    return polish(res, opts, report, 0.85);
+  };
+
+  /**
+   * Feinprüfung: Abschnitte von res.path, die mit feineren Daten Land schneiden, lokal neu routen.
+   * Auch für Pfade anderer Herkunft (Klimarouting). report(f, text) erhält Fortschritt ab f0.
+   */
+  async function polish(res, opts, report, f0) {
+    report = report || (() => { });
     try {
       // bis zu 3 Durchgänge; neu entstandene Segmente werden im nächsten Durchgang erneut geprüft
       const done = new Set(), key = (p, q) => `${p.lat},${p.lng},${q.lat},${q.lng}`;
@@ -546,7 +555,7 @@
         for (let i = 1; i < path.length; i++) {
           const p = path[i - 1], q = path[i], k = key(p, q);
           let sub = null;
-          if (pass === 0) report(0.85 + 0.15 * i / path.length, TP.t('routing.progCheck', { n: i, total: path.length - 1 }));
+          if (pass === 0) report(f0 + (1 - f0) * i / path.length, TP.t('routing.progCheck', { n: i, total: path.length - 1 }));
           if (!done.has(k) && out.length < 600) {
             done.add(k);
             // feinere Daten als die Grobsuche; lange Abschnitte (Fernrouten) mindestens eine Zoomstufe feiner
@@ -568,7 +577,8 @@
       console.warn('routing polish', e);
     }
     return res;
-  };
+  }
+  R.polish = polish;
 
   /**
    * Führt die gerade Strecke a→b über Land? true/false; null = keine Daten.

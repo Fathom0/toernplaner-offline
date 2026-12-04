@@ -19,7 +19,7 @@ window.TP = window.TP || {};
   U.locale = () => { const l = TP.i18n && TP.i18n.lang; const m = TP.i18n && (TP.i18n.LANGS || []).find(x => x.code === l); return m ? m.locale : l === 'en' ? 'en-GB' : 'de-DE'; };
   U.fmtNum = (n, d = 1) => (+n).toLocaleString(U.locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   U.fmtMoney = (n, cur = '€') => `${(+n || 0).toLocaleString(U.locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
-  U.fmtDur = h => { if (!isFinite(h)) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${U.pad(m % 60)} h`; };
+  U.fmtDur = h => { if (!isFinite(h)) return '–'; const m = Math.round(h * 60); if (m >= 48 * 60) return `${Math.floor(m / 1440)} d ${Math.floor(m % 1440 / 60)}:${U.pad(m % 60)} h`; return `${Math.floor(m / 60)}:${U.pad(m % 60)} h`; };
   U.fmtTime = d => d && !isNaN(d) ? `${U.pad(d.getHours())}:${U.pad(d.getMinutes())}` : '–';
   U.fmtDate = d => d.toLocaleDateString(U.locale(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
   U.fmtDateTime = d => `${U.fmtDate(d)} ${U.fmtTime(d)}`;

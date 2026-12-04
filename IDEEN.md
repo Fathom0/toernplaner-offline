@@ -9,6 +9,8 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [ ] **Strom in die ETA-Berechnung einbeziehen** (Fahrt über Grund aus Strömungsvorhersage) – M, ★★
 
 ## Wasser-Routing & Binnen
+- [ ] **Wetterrouting mit aktueller Vorhersage** (Isochronen über 7–16 Tage, Open-Meteo) zusätzlich zum Klimarouting – L, ★★★
+- [ ] **Meeresströmungen im Klimarouting** (Golfstrom, Kanarenstrom, Äquatorialstrom) – M, ★★
 - [ ] **Betonnte Fahrwasser und empfohlene Kurse bevorzugen** (OpenSeaMap `fairway`, `recommended_track`, `navigation_line` – als mitgelieferter Bestand wie die Häfen) – M, ★★★
 - [ ] **Brücken-Öffnungszeiten** in die Zeitplanung einrechnen (wie Schleusen) – S, ★★
 
@@ -41,6 +43,7 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [x] Tidenabhängige Tiefe (Wasserstand zur Durchfahrtszeit, Wartezeit auf Wasser)
 - [x] Weitere Sprachen: Französisch, Spanisch, Polnisch
 - [x] Routenfindung mit Wunschabstand zur Küste, mittig in Engstellen
+- [x] Fernrouten bis 1500 sm, Passat-/Klimarouting für Überfahrten
 
 ### Version 0.3.0
 - [x] Kreuzschläge abschätzen (Mehrweg und Zeit bei Am-Wind-Kursen)

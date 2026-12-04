@@ -307,3 +307,5 @@ dialog { color: var(--text); }
 .dep-list .tp-wx-dep li > .btn { grid-column: 3; grid-row: 1 / span 3; align-self: center; }
 .dep-list .tp-wx-dep li > span:not(.tp-wx-dep-score) { grid-column: 2; }
 .lock-chip { white-space: nowrap; }
+
+.clim-chip { white-space: nowrap; color: var(--accent, #1e6fb8); }

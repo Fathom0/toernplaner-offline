@@ -11,6 +11,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Offline-Tab zeigt Umfang und Stand des mitgelieferten Bestands.
 - **Tidenabhängige Tiefe**: flache Stellen der Revierprüfung werden mit dem Wasserstand (Open-Meteo-Gezeitenmodell) zur Durchfahrtszeit bewertet; „ausreichend bei Durchfahrt“, „genug Wasser erst ab …“ (Wartezeit fließt in die Etappenzeit ein) oder „auch mit Gezeit zu flach“.
 - **Weitere Sprachen**: Französisch, Spanisch, Polnisch.
+- **Passat-/Klimarouting für lange Überfahrten**: schnellste Route nach mittlerem Monatswind (NCEP/NOAA-Klimanormal 1991–2020, mitgeliefert) mit Polaren, Kreuzen und Windbeständigkeit; Button „🌬 Passatroute“ an Schlägen ab 250 sm, über 1500 sm automatisch. Anzeige der geschätzten Dauer gegenüber der direkten Linie.
+- Lange Fahrzeiten werden in Tagen angezeigt (z. B. „18 d 19:44 h“).
 - **Fernrouten bis 1500 sm** automatisch über Wasser (vorher 400 sm): Grobsuche auf groben Wasserdaten, danach Feinprüfung aller Abschnitte gegen Land (mit Fortschrittsanzeige). Offline-Download der Routing-Daten enthält dafür zusätzlich die groben Zoomstufen 5–6.
 - **Wunschabstand zur Küste** in den Bootsdaten (Standard 0,5 sm) für die automatische Routenfindung.
 
@@ -19,6 +21,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Online-Auffrischung über Overpass erst, wenn der mitgelieferte Bestand eines Gebiets älter als 45 Tage ist (vorher bei jedem neuen Gebiet).
 
 ### Bekannte Grenzen
+- Passatrouting nutzt Klimamittel (~1,9°-Raster): Flauten, Stürme und Strömungen (z. B. Golfstrom) sind nicht abgebildet; die Fahrzeit im Etappenplan bleibt die mit der Planungsgeschwindigkeit, die Klimadauer steht am Schlag.
 - Gezeiten-Tiefe ist eine Schätzung: Wasserstand über dem niedrigsten modellierten Wert der Vorhersage (≈ Seekartennull), nur im Vorhersagezeitraum (etwa 7 Tage) und nur wo das Modell nennenswerte Tide zeigt.
 
 ## [0.3.0] – 2026-12-03

@@ -199,6 +199,7 @@
     if (ia < 0 || ib < 0 || ib <= ia) return;
     const a = t.waypoints[ia], b = t.waypoints[ib];
     const hadAutos = ib - ia > 1;
+    if (extra.climate) return doClimateRoute(t, ia, ib);
     const crosses = await TP.routing.legCrossesLand(a, b);
     if (crosses === null) { toast(TP.t('route.noData')); return; }
     if (!crosses && !force) {
@@ -217,9 +218,13 @@
     if (res.ok) {
       const inner = res.path.slice(1, -1).map(p => St.newWaypoint(p, { auto: true }));
       t2.waypoints.splice(ja + 1, jb - ja - 1, ...inner);
+      delete t2.waypoints[ja + 1 + inner.length].clim;
       A.landLegs.delete(idA + '>' + idB);
       A.changed();
       toast(TP.t('route.found', { n: inner.length, d: fmtNum(res.dist) }));
+    } else if (res.code === 'too-far' && TP.climate && !extra.avoid) {
+      // länger als das Küstenrouting erlaubt → Überfahrt mit Klimawind routen
+      return doClimateRoute(t2, ja, jb);
     } else if (res.code !== 'aborted' && extra.avoid && extra.avoid.length) {
       // Umfahrung von Hindernissen gescheitert: bisherige Route behalten, Hindernisse bleiben markiert
       A.dialog({ title: TP.t('hzui.noDetourTitle'), cancel: null, body: `<p>${TP.t('hzui.noDetour')}</p><p class="small muted">${esc(res.message || '')}</p>` });
@@ -230,6 +235,38 @@
       A.dialog({ title: TP.t('route.failTitle'), cancel: null, body: `<p>${esc(res.message || TP.t('route.fail'))}</p><p class="small muted">${TP.t('route.failHint')}</p>` });
     }
   }
+  /** Lange Überfahrt: schnellste Route nach mittlerem Monatswind (Passat), ab geplanter Abfahrtszeit des Schlags */
+  async function doClimateRoute(t, ia, ib) {
+    if (!TP.climate) return;
+    const idA = t.waypoints[ia].id, idB = t.waypoints[ib].id;
+    const c = baseTrip(t), leg = c.legs[ia];
+    const busy = A.busy(TP.t('clim.computing'));
+    let res;
+    try {
+      res = await TP.climate.route(t.waypoints[ia], t.waypoints[ib], {
+        start: leg && leg.start, speed: (leg && leg.speed) || t.speed || 6, tackAngle: +boatOf(t).tackAngle || 45, clearanceNm: +boatOf(t).coastNm || undefined,
+        signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('clim.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`),
+      });
+    } catch (e) { res = { ok: false, code: 'error', message: e.message }; }
+    finally { busy.done(); }
+    const t2 = St.active(); if (!t2 || t2.id !== t.id) return;
+    const ja = t2.waypoints.findIndex(w => w.id === idA), jb = t2.waypoints.findIndex(w => w.id === idB);
+    if (ja < 0 || jb < 0) return;
+    if (!res.ok) { if (res.code !== 'aborted') A.dialog({ title: TP.t('route.failTitle'), cancel: null, body: `<p>${esc(res.message || TP.t('route.fail'))}</p>` }); return; }
+    const inner = res.path.slice(1, -1).map(p => St.newWaypoint(p, { auto: true }));
+    t2.waypoints.splice(ja + 1, jb - ja - 1, ...inner);
+    const days = h => fmtNum(h / 24, 1);
+    t2.waypoints[ja + 1 + inner.length].clim = {
+      month: leg && leg.start ? new Date(leg.start).getMonth() : new Date().getMonth(),
+      days: +(res.hours / 24).toFixed(1), directDays: +(res.direct.hours / 24).toFixed(1),
+      wind: +res.stats.avgWind.toFixed(1), up: Math.round(res.stats.upwindPct),
+    };
+    A.landLegs.delete(idA + '>' + idB);
+    A.changed();
+    toast(TP.t('clim.found', { d: fmtNum(res.dist, 0), days: days(res.hours), direct: days(res.direct.hours) }));
+  }
+  A.climateRoute = (idA, idB) => autoRouteSegment(idA, idB, true, { climate: true });
+
   function autoRouteAround(id) {
     const t = St.active(); if (!t) return;
     const users = t.waypoints.filter(isUser), k = users.findIndex(w => w.id === id);
@@ -409,6 +446,8 @@
         for (let k = i; k < j; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tk += n.extraNm; if (n.type === 'lock' || (n.type === 'tide' && n.waitMin)) lk.push(n); });
         if (tk >= 0.1) extra += ` · <span title="${TP.t('dep.tackHint')}">↯ +${nm(tk)}</span>`;
         lk.forEach(n => { if (n.type === 'tide') { extra += ` · <span class="lock-chip" title="${esc(TP.t('hzui.tideWait', { t: fmtTime(n.from), w: fmtDur(n.waitMin / 60) }))}">〰 ${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)}</span>`; return; } extra += ` · <span class="lock-chip" title="${esc(n.name || '')}">🔒 ${fmtDur((n.passMin + n.waitMin) / 60)}${n.waitMin ? ` (${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)})` : ''}${n.unknown ? '?' : ''}</span>`; });
+        if (w[j].clim) extra += ` · <span class="clim-chip" title="${esc(TP.t('clim.hint'))}">🌬 ${TP.t('clim.chip', { w: fmtNum(w[j].clim.wind, 0), up: w[j].clim.up, days: fmtNum(w[j].clim.days, 1), direct: fmtNum(w[j].clim.directDays, 1) })}</span>`;
+        if (TP.climate && dist >= 250) extra += ` <button class="btn sm" data-a="climRoute" data-i="${i}" data-j="${j}" title="${esc(TP.t('clim.btnTitle'))}">🌬 ${TP.t(w[j].clim ? 'clim.again' : 'clim.btn')}</button>`;
         if (land) extra += ` · <b class="upwind">⚠ ${TP.t('route.overLand')}</b> <button class="btn sm" data-a="reroute" data-i="${i}" data-j="${j}">${TP.t('route.retry')}</button>`;
         h += `<div class="leg"><span>${nm(dist)} · ${single ? fmtDeg(c.legs[i].brg) : TP.t('route.via', { n: j - i - 1 })} · ${fmtDur(hours)}${extra}</span></div>`;
       }
@@ -468,7 +507,8 @@
         if (prev && next && S.settings.autoRoute !== false) autoRouteSegment(prev.id, next.id);
         break;
       }
-      case 'clearAuto': w.splice(+b.dataset.i, +b.dataset.j - +b.dataset.i); A.changed(); break;
+      case 'clearAuto': { const n = w[+b.dataset.j]; if (n) delete n.clim; w.splice(+b.dataset.i, +b.dataset.j - +b.dataset.i); A.changed(); break; }
+      case 'climRoute': A.climateRoute(w[+b.dataset.i].id, w[+b.dataset.j].id); break;
       case 'reroute': autoRouteSegment(w[+b.dataset.i].id, w[+b.dataset.j].id, true); break;
       case 'addAlt': startAltPick(b.dataset.wp); toast(TP.t('alt.banner')); break;
       case 'delAlt': { const p = w.find(x => x.id === b.dataset.wp); p.alternatives = p.alternatives.filter(x => x.id !== b.dataset.alt); A.changed(); break; }
@@ -654,6 +694,10 @@ ${rtepts}
       'wp.up': 'Nach oben', 'wp.down': 'Nach unten', 'wp.showOnMap': 'Auf Karte zeigen',
       'f.name': 'Name', 'f.position': 'Position', 'f.notes': 'Notizen',
       'route.banner': 'Route planen: Klick = Wegpunkt · Klick auf Linie = einfügen · Ziehen = verschieben', 'route.overLand': 'Strecke führt über Land',
+      'clim.btn': 'Passatroute', 'clim.again': 'Passatroute neu', 'clim.btnTitle': 'Schnellste Route nach mittlerem Monatswind (Klimadaten, z. B. Passat) für die geplante Abfahrtszeit berechnen',
+      'clim.computing': 'Passat-/Klimaroute wird berechnet …', 'clim.found': 'Klimaroute: {d} sm, ca. {days} Tage (direkte Linie ca. {direct} Tage)',
+      'clim.chip': 'Klimaroute ≈ {days} Tage (direkt ≈ {direct}) · Ø {w} kn · {up} % am Wind',
+      'clim.hint': 'Nach mittlerem Monatswind 1991–2020 (NCEP/NOAA) – keine Vorhersage. Vor der Abfahrt mit aktueller Wettervorhersage prüfen.',
       'route.computing': 'Umfahrung wird berechnet …', 'route.found': 'Route um Land gefunden: {n} Zwischenpunkte, {d} sm', 'route.failTitle': 'Keine Wasserroute gefunden',
       'route.fail': 'Zwischen diesen Punkten wurde keine Route auf dem Wasser gefunden.', 'route.failHint': 'Die Strecke bleibt rot markiert. Setze Zwischenpunkte oder prüfe, ob beide Punkte im Wasser liegen. Ohne Internet funktioniert das nur in heruntergeladenen Gebieten (Offline → Routing-Daten).',
       'route.noData': 'Keine Wasserdaten für dieses Gebiet (offline) – Landprüfung übersprungen', 'route.check': 'Route prüfen (Land, Brücken, Tiefe …)', 'route.checkedOk': 'Alle Strecken liegen auf dem Wasser',
@@ -689,6 +733,10 @@ ${rtepts}
       'wp.up': 'Move up', 'wp.down': 'Move down', 'wp.showOnMap': 'Show on map',
       'f.name': 'Name', 'f.position': 'Position', 'f.notes': 'Notes',
       'route.banner': 'Plan route: click = waypoint · click line = insert · drag = move', 'route.overLand': 'Leg crosses land',
+      'clim.btn': 'Trade-wind route', 'clim.again': 'Recompute trade-wind route', 'clim.btnTitle': 'Compute the fastest route using average monthly winds (climate data, e.g. trade winds) for the planned departure',
+      'clim.computing': 'Computing trade-wind/climate route …', 'clim.found': 'Climate route: {d} nm, approx. {days} days (direct line approx. {direct} days)',
+      'clim.chip': 'Climate route ≈ {days} days (direct ≈ {direct}) · avg {w} kn · {up} % upwind',
+      'clim.hint': 'Based on average monthly winds 1991–2020 (NCEP/NOAA) – not a forecast. Check with a current weather forecast before departure.',
       'route.computing': 'Computing route around land …', 'route.found': 'Route around land found: {n} intermediate points, {d} nm', 'route.failTitle': 'No water route found',
       'route.fail': 'No route on the water was found between these points.', 'route.failHint': 'The leg stays marked red. Add intermediate points or check that both points are in the water. Offline this only works in downloaded areas (Offline → routing data).',
       'route.noData': 'No water data for this area (offline) – land check skipped', 'route.check': 'Check route (land, bridges, depth …)', 'route.checkedOk': 'All legs are on the water',
