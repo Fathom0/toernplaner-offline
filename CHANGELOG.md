@@ -11,6 +11,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Offline-Tab zeigt Umfang und Stand des mitgelieferten Bestands.
 - **Tidenabhängige Tiefe**: flache Stellen der Revierprüfung werden mit dem Wasserstand (Open-Meteo-Gezeitenmodell) zur Durchfahrtszeit bewertet; „ausreichend bei Durchfahrt“, „genug Wasser erst ab …“ (Wartezeit fließt in die Etappenzeit ein) oder „auch mit Gezeit zu flach“.
 - **Weitere Sprachen**: Französisch, Spanisch, Polnisch.
+- **Fernrouten bis 1500 sm** automatisch über Wasser (vorher 400 sm): Grobsuche auf groben Wasserdaten, danach Feinprüfung aller Abschnitte gegen Land (mit Fortschrittsanzeige). Offline-Download der Routing-Daten enthält dafür zusätzlich die groben Zoomstufen 5–6.
 - **Wunschabstand zur Küste** in den Bootsdaten (Standard 0,5 sm) für die automatische Routenfindung.
 
 ### Geändert

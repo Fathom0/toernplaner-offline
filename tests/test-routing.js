@@ -144,8 +144,8 @@
   });
 
   T.test('routing: too-far / Projektion / Kachelzählung', async () => {
-    const r = await TP.routing.route({ lat: 43, lng: 5 }, { lat: 36, lng: 15 });
-    T.eq(r.ok, false); T.eq(r.code, 'too-far'); T.ok(r.message && r.message.includes('400'), r.message);
+    const r = await TP.routing.route({ lat: 43, lng: 5 }, { lat: 10, lng: -40 });
+    T.eq(r.ok, false); T.eq(r.code, 'too-far'); T.ok(r.message && r.message.includes('1500'), r.message);
     T.close(RI.n2lat(RI.lat2n(43.5)), 43.5, 1e-9); T.close(RI.n2lng(RI.lng2n(16.4)), 16.4, 1e-9);
     T.eq(TP.routing.estimateTiles([[43, 16, 43.5, 16.5]], [10]), 2 * 3);
     T.ok(TP.routing.estimateTiles([[43, 16, 43.5, 16.5], [43, 16, 43.5, 16.5]]) === TP.routing.estimateTiles([[43, 16, 43.5, 16.5]]), 'Duplikate');
@@ -183,6 +183,16 @@
     return bad;
   };
   window.ROUTING_LOG = [];
+
+  T.test('routing: online Fernroute Split → Piräus (um den Peloponnes, > 400 sm)', async () => {
+    if (!window.TEST_ONLINE) return;
+    const a = { lat: 43.50, lng: 16.44 }, b = { lat: 37.94, lng: 23.64 };
+    const r = await TP.routing.route(a, b);
+    T.ok(r.ok, r.message);
+    T.ok(r.dist > 600 && r.dist < 800, 'Länge ' + Math.round(r.dist));
+    let bad = 0; for (let i = 1; i < r.path.length; i++) if (await TP.routing.legCrossesLand(r.path[i - 1], r.path[i]) === true) bad++;
+    T.eq(bad, 0, 'Abschnitte über Land');
+  });
 
   T.test('routing: online Split → Hvar umfährt Brač', async () => {
     if (!window.TEST_ONLINE) return;

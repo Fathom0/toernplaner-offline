@@ -10,16 +10,16 @@
 'use strict';
 (function (TP) {
   const R = TP.routing = {};
-  const MAX_NM = R.MAX_NM = 400;            // längere Strecken bitte mit Zwischenpunkten
+  const MAX_NM = R.MAX_NM = 1500;           // Grobsuche bis ~1,5 sm/Zelle, danach Feinprüfung je Abschnitt; länger bitte mit Zwischenpunkten
   const MAXZ = 14, MINZ = 5;
   const MAX_CELLS = 2500000;                // Rastergröße je Versuch
   const NM_PER_WORLD = 40075016.686 / 1852; // Erdumfang in sm (Äquator)
   const TEMPLATE_URL = 'https://tiles.openfreemap.org/planet';
   const LAYERS = ['water', 'waterway'];
-  R.DEFAULT_ZOOMS = [8, 10, 12, 13];
+  R.DEFAULT_ZOOMS = [5, 6, 8, 10, 12, 13];  // Vorab-Download für offline (route() nutzt sonst Eltern-Kacheln; 5–6 für lange Strecken)
   // Abstand zur Küste: Zellen näher als der Wunschabstand kosten bis zu (1+COAST_K)-fach – die Route hält sich
   // dadurch auf offener See frei und in Engstellen/Kanälen in der Mitte (Fahrwasser), statt an der Küste zu kleben.
-  R.DEFAULT_CLEARANCE_NM = 0.5; R.COAST_K = 4; R.MAX_CLR_CELLS = 60;        // Vorab-Download für offline (route() nutzt sonst Eltern-Kacheln)
+  R.DEFAULT_CLEARANCE_NM = 0.5; R.COAST_K = 4; R.MAX_CLR_CELLS = 60;
 
   TP.i18n.add({
     de: {
@@ -32,7 +32,7 @@
       'routing.progRaster': 'Erzeuge Wassermaske …',
       'routing.progSearch': 'Suche Route über Wasser …',
       'routing.progRefine': 'Verfeinere (Zoom {z}) …',
-      'routing.progDone': 'Route gefunden',
+      'routing.progDone': 'Route gefunden', 'routing.progCheck': 'Prüfe Abschnitte {n}/{total} …',
       'routing.dlProgress': 'Wasserdaten: {n}/{total} Kacheln',
     },
     en: {
@@ -45,7 +45,7 @@
       'routing.progRaster': 'Building water mask …',
       'routing.progSearch': 'Searching route over water …',
       'routing.progRefine': 'Refining (zoom {z}) …',
-      'routing.progDone': 'Route found',
+      'routing.progDone': 'Route found', 'routing.progCheck': 'Checking sections {n}/{total} …',
       'routing.dlProgress': 'Water data: {n}/{total} tiles',
     },
   });
@@ -533,8 +533,10 @@
    */
   const prog1 = opts => { try { opts.onProgress && opts.onProgress(1, TP.t('routing.progDone')); } catch { } };
   R.route = async (a, b, opts = {}) => {
-    const res = await routeCore(a, b, opts);
-    if (!res.ok || opts._noPolish || res.path.length > 41) return res;
+    // Grobsuche bis 85 %, danach Feinprüfung der Abschnitte
+    const report = (f, txt) => { try { opts.onProgress && opts.onProgress(f, txt); } catch { } };
+    const res = await routeCore(a, b, Object.assign({}, opts, { onProgress: (f, txt) => report(f * 0.85, txt) }));
+    if (!res.ok || opts._noPolish || res.path.length > 400) { if (res.ok) prog1(opts); return res; }
     try {
       // bis zu 3 Durchgänge; neu entstandene Segmente werden im nächsten Durchgang erneut geprüft
       const done = new Set(), key = (p, q) => `${p.lat},${p.lng},${q.lat},${q.lng}`;
@@ -544,9 +546,11 @@
         for (let i = 1; i < path.length; i++) {
           const p = path[i - 1], q = path[i], k = key(p, q);
           let sub = null;
-          if (!done.has(k) && out.length < 120) {
+          if (pass === 0) report(0.85 + 0.15 * i / path.length, TP.t('routing.progCheck', { n: i, total: path.length - 1 }));
+          if (!done.has(k) && out.length < 600) {
             done.add(k);
-            const zc = pickZoom(padBB(p, q, 0.2), 16, 6);
+            // feinere Daten als die Grobsuche; lange Abschnitte (Fernrouten) mindestens eine Zoomstufe feiner
+            const zc = Math.min(MAXZ, Math.max(pickZoom(padBB(p, q, 0.2), 16, 6), (res.zoom || MINZ) + 1));
             if (zc > res.zoom && await R.legCrossesLand(p, q, { signal: opts.signal, avoid: opts.avoid }) === true)
               sub = await routeCore(p, q, { signal: opts.signal, clearanceNm: opts.clearanceNm, minZ: zc, avoid: opts.avoid });
           }
@@ -557,7 +561,8 @@
         if (!any) break;
       }
       if (opts.signal && opts.signal.aborted) return fail('aborted', 'routing.aborted');
-      if (changed) { prog1(opts); return { ok: true, path, dist: TP.nav.pathLength(path), zoom: res.zoom }; }
+      prog1(opts);
+      if (changed) return { ok: true, path, dist: TP.nav.pathLength(path), zoom: res.zoom };
     } catch (e) {
       if (opts.signal && opts.signal.aborted) return fail('aborted', 'routing.aborted');
       console.warn('routing polish', e);
