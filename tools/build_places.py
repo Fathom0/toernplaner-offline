@@ -18,6 +18,12 @@ in js/osm.js → Datei löschen. Danach werden die Kacheln geschrieben:
   data/places/index.js     window.TP_PLACES_META = {date, tile, cell, count, complete, tiles:{"45_10": n, …}}
   data/places/p_45_10.js   window.TP_PLACES_TILE("45_10", [["n123", lat, lng, {tags}], …])
 
+Im selben Durchlauf: betonnte Fahrwasser, empfohlene Kurse und Leitlinien (seamark:type=fairway,
+recommended_track, navigation_line) für das Routing (js/fairways.js):
+
+  data/fairways/index.js   window.TP_FAIRWAYS_META = {date, tile, count, complete, tiles:{…}}
+  data/fairways/f_45_10.js window.TP_FAIRWAYS_TILE("45_10", [["w123", "f"|"r"|"n", [[lat,lng], …]], …])
+
 Kacheln: 5° × 5° (20 × 20 Zellen à 0,25° wie in js/osm.js), geladen per <script>, damit es auch über file:// geht.
 Die Einordnung (Hafen/Anker/…) macht die App selbst (TP.osm.classify).
 Läuft monatlich im GitHub-Workflow .github/workflows/places.yml.
@@ -39,6 +45,7 @@ FILTERS = [
     'nwr/harbour=yes', 'nwr/anchorage=yes', 'nwr/mooring=buoy',
     'nwr/waterway=fuel,lock_gate', 'nwr/amenity=fuel', 'nwr/seamark:small_craft_facility:category',
     'w/lock=yes',
+    'wr/seamark:type=fairway,recommended_track,navigation_line',
 ]
 
 # Tags, die für die App keine Rolle spielen → weglassen (hält den Bestand klein)
@@ -98,12 +105,57 @@ def bbox_centre(geom):
     return (s + n) / 2, (w + e) / 2
 
 
+FW_TYPES = {'fairway': 'f', 'recommended_track': 'r', 'navigation_line': 'n'}
+FW_TOL = 0.00015    # Vereinfachung (°, ~15 m)
+
+
+def simplify(pts, tol=FW_TOL):
+    """Douglas-Peucker (iterativ) auf [[lat,lng], …]"""
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts); keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (ay, ax), (by, bx) = pts[i], pts[j]
+        dx, dy = bx - ax, by - ay; L = math.hypot(dx, dy)
+        best, bk = -1.0, -1
+        for k in range(i + 1, j):
+            py, px = pts[k]
+            d = abs((px - ax) * dy - (py - ay) * dx) / L if L > 0 else math.hypot(px - ax, py - ay)
+            if d > best:
+                best, bk = d, k
+        if best > tol:
+            keep[bk] = True; stack += [(i, bk), (bk, j)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def fairway_recs(key, code, geom):
+    """GeoJSON-Geometrie → Datensätze [id, code, [[lat,lng], …]] (Flächen: Außenring)"""
+    t, c = geom.get('type'), geom.get('coordinates') or []
+    lines = []
+    if t == 'LineString':
+        lines = [c]
+    elif t == 'MultiLineString':
+        lines = c
+    elif t == 'Polygon':
+        lines = c[:1]
+    elif t == 'MultiPolygon':
+        lines = [poly[0] for poly in c if poly]
+    out = []
+    for n, ln in enumerate(lines):
+        pts = simplify([[round(p[1], 5), round(p[0], 5)] for p in ln if len(p) >= 2])
+        if len(pts) >= 2:
+            out.append([key if len(lines) == 1 else f'{key}:{n}', code, pts])
+    return out
+
+
 def run(cmd):
     log('  $ ' + ' '.join(cmd))
     subprocess.run(cmd, check=True)
 
 
-def process_pbf(pbf, work, out):
+def process_pbf(pbf, work, out, fw=None):
     filt = os.path.join(work, 'filtered.osm.pbf')
     seq = os.path.join(work, 'filtered.geojsonseq')
     run(['osmium', 'tags-filter', '--overwrite', '-o', filt, pbf] + FILTERS)
@@ -120,6 +172,11 @@ def process_pbf(pbf, work, out):
             if not re.match(r'^[nwr]\d+$', key) or key in out:
                 continue
             tags = f.get('properties') or {}
+            st = tags.get('seamark:type')
+            if fw is not None and st in FW_TYPES and key[0] in 'wr':
+                for r in fairway_recs(key, FW_TYPES[st], f['geometry']):
+                    fw[r[0]] = r
+                continue
             if not selected(tags, key[0]):
                 continue
             lat, lng = bbox_centre(f['geometry'])
@@ -168,6 +225,31 @@ def write(out, outdir, complete, source_date):
     return meta
 
 
+def write_fairways(fw, outdir, complete, source_date):
+    """Fahrwasser-Kacheln: ein Objekt steht in jeder Kachel, die sein Rechteck berührt"""
+    os.makedirs(outdir, exist_ok=True)
+    tiles = {}
+    for key in sorted(fw):
+        rec = fw[key]
+        lats = [p[0] for p in rec[2]]; lngs = [p[1] for p in rec[2]]
+        for la in range(math.floor(min(lats) / TILE) * TILE, math.floor(max(lats) / TILE) * TILE + 1, TILE):
+            for lo in range(math.floor(min(lngs) / TILE) * TILE, math.floor(max(lngs) / TILE) * TILE + 1, TILE):
+                tiles.setdefault(f'{la}_{lo}', []).append(rec)
+    for f in os.listdir(outdir):
+        if re.match(r'^f_-?\d+_-?\d+\.js$', f) and (complete or f[2:-3] in tiles) and f[2:-3] not in tiles:
+            os.remove(os.path.join(outdir, f))
+    for tk, recs in tiles.items():
+        lines = [json.dumps(r, separators=(',', ':')) for r in recs]
+        with open(os.path.join(outdir, f'f_{tk}.js'), 'w', encoding='utf-8') as fh:
+            fh.write(f'window.TP_FAIRWAYS_TILE("{tk}",[\n' + ',\n'.join(lines) + '\n]);\n')
+    meta = {'date': source_date, 'tile': TILE, 'count': len(fw), 'complete': complete,
+            'tiles': {k: len(v) for k, v in sorted(tiles.items())}}
+    with open(os.path.join(outdir, 'index.js'), 'w', encoding='utf-8') as fh:
+        fh.write('/* Erzeugt von tools/build_places.py – Daten © OpenStreetMap-Mitwirkende (OpenSeaMap), ODbL 1.0 */\n')
+        fh.write('window.TP_FAIRWAYS_META=' + json.dumps(meta, separators=(',', ':')) + ';\n')
+    return meta
+
+
 def children(region):
     """Direkte Geofabrik-Unterregionen (ohne überlappende Sammelregionen) → Liste von Pfaden wie 'europe/germany'."""
     import urllib.request
@@ -193,23 +275,27 @@ def main():
     ap.add_argument('--complete', action='store_true', help='mit --merge: Ergebnis ist der vollständige Weltbestand')
     ap.add_argument('--work', help='Arbeitsverzeichnis für Downloads (Standard: temporär)')
     ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'places'))
+    ap.add_argument('--fw-out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'fairways'))
     a = ap.parse_args()
     if a.merge:
-        out = {}
+        out, fw = {}, {}
         for f in a.merge:
             with open(f, encoding='utf-8') as fh:
                 part = json.load(fh)
+            if 'places' in part and isinstance(part.get('places'), dict):
+                fw.update(part.get('fairways') or {}); part = part['places']
             out.update(part)
-            log(f'{f}: {len(part)} Orte (gesamt {len(out)})')
+            log(f'{f}: {len(part)} Orte (gesamt {len(out)}), Fahrwasser gesamt {len(fw)}')
         date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
         meta = write(out, os.path.abspath(a.out), a.complete, date)
-        log(f'Fertig: {meta["count"]} Orte in {len(meta["tiles"])} Kacheln')
+        fmeta = write_fairways(fw, os.path.abspath(a.fw_out), a.complete, date)
+        log(f'Fertig: {meta["count"]} Orte in {len(meta["tiles"])} Kacheln, {fmeta["count"]} Fahrwasser in {len(fmeta["tiles"])} Kacheln')
         return
     if not shutil.which('osmium'):
         sys.exit('osmium-tool fehlt (brew install osmium-tool / apt install osmium-tool)')
     work = a.work or tempfile.mkdtemp(prefix='places-')
     os.makedirs(work, exist_ok=True)
-    out, t0 = {}, time.time()
+    out, fw, t0 = {}, {}, time.time()
     regions = a.region or ([] if a.pbf else REGIONS)
     if a.split:
         regions = [c for r in regions for c in (children(r) or [r])]
@@ -222,19 +308,20 @@ def main():
         else:
             pbf = os.path.join(work, src.replace('/', '_') + '.osm.pbf')
             run(['curl', '-fsSL', '--retry', '5', '--retry-delay', '30', '-o', pbf, GEOFABRIK.format(src)])
-        n = process_pbf(pbf, work, out)
+        n = process_pbf(pbf, work, out, fw)
         if kind == 'region':
             os.remove(pbf)
-        log(f'{src}: {n} Orte, {(time.time() - t1) / 60:.1f} min (gesamt {len(out)})')
+        log(f'{src}: {n} Orte, {(time.time() - t1) / 60:.1f} min (gesamt {len(out)}, Fahrwasser {len(fw)})')
     if a.save:
         with open(a.save, 'w', encoding='utf-8') as fh:
-            json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))
+            json.dump({'places': out, 'fairways': fw}, fh, ensure_ascii=False, separators=(',', ':'))
         log(f'Teilergebnis {a.save}: {len(out)} Orte, {(time.time() - t0) / 60:.1f} min')
         return
     date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
     complete = not a.partial and not a.pbf and not a.region
     meta = write(out, os.path.abspath(a.out), complete, date)
-    log(f'Fertig: {meta["count"]} Orte in {len(meta["tiles"])} Kacheln, {(time.time() - t0) / 60:.1f} min')
+    fmeta = write_fairways(fw, os.path.abspath(a.fw_out), complete, date)
+    log(f'Fertig: {meta["count"]} Orte in {len(meta["tiles"])} Kacheln, {fmeta["count"]} Fahrwasser, {(time.time() - t0) / 60:.1f} min')
 
 
 if __name__ == '__main__':

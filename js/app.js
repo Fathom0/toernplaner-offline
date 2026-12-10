@@ -112,12 +112,14 @@
     if (t.id === 'setLang') { st.lang = t.value; TP.i18n.setLang(t.value); }
     if (t.id === 'setTheme') { st.theme = t.value; A.applyTheme(); }
     if (t.id === 'setAutoRoute') st.autoRoute = t.checked;
+    if (t.id === 'setCurrentEta') { st.currentEta = t.checked; TP.emit('trip'); }
     if (t.id === 'setUpwind') { st.upwindAngle = Math.max(20, Math.min(90, +t.value || 45)); TP.emit('trip'); }
     A.save();
   });
   const syncSettingsPanel = () => {
     $('#setLang').value = TP.i18n.lang; $('#setTheme').value = S.settings.theme || 'light';
     $('#setAutoRoute').checked = S.settings.autoRoute !== false; $('#setUpwind').value = S.settings.upwindAngle || 45;
+    $('#setCurrentEta').checked = S.settings.currentEta !== false;
   };
   TP.on('lang', () => { TP.i18n.apply(); updateNet(); syncSettingsPanel(); A.setMode(S.mode); TP.emit('trip'); TP.emit('pois'); TP.emit('rerender'); });
 

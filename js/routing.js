@@ -280,8 +280,18 @@
       hi[p] = li; hk[p] = lk; return top;
     };
     const gx = goal % W, gy = (goal / W) | 0, S2 = Math.SQRT2, K = R.COAST_K;
+    // mit Fahrwasser sind Schritte günstiger als 1 → Heuristik entsprechend skalieren (sonst wird der günstigere Weg übersehen)
+    // (zulässig ist FACTOR·Oktil); Gewicht höchstens 1,15, damit Umwege übers Fahrwasser bis ~15 % gefunden werden
+    if (G.fw) HW = Math.min(HW, 1.15) * ((TP.fairways && TP.fairways.FACTOR) || 0.7);
     const h = i => { const dx = Math.abs(i % W - gx), dy = Math.abs(((i / W) | 0) - gy); return HW * (dx > dy ? dx + (S2 - 1) * dy : dy + (S2 - 1) * dx); };
-    const mul = i => { const d = dist[i]; if (d >= clrU) return 1; const t = (clrU - d) / clrU; return 1 + K * t * t; };
+    // Fahrwasser (G.fw): günstiger, Küstenaufschlag nur zu einem Viertel (dort ist sicheres Wasser ausgewiesen)
+    const fw = G.fw, FF = (TP.fairways && TP.fairways.FACTOR) || 0.7;
+    const mul = i => {
+      const d = dist[i], inFw = fw && fw[i];
+      if (d >= clrU) return inFw ? FF : 1;
+      const t = (clrU - d) / clrU;
+      return inFw ? FF * (1 + 0.25 * K * t * t) : 1 + K * t * t;
+    };
     g[start] = 0; par[start] = -1; push(start, h(start));
     const h0 = h(start) || 1; let it = 0, bestH = h0;
     const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -340,8 +350,10 @@
       const x = Math.floor(p[0] + dx * s / n), y = Math.floor(p[1] + dy * s / n);
       if (x < 0 || y < 0 || x >= W || y >= H) return false;
       const c = y * W + x; if (!mask[c]) return false;
+      const pc = cells[i + Math.round((j - i) * s / n)];
+      if (G.fw && G.fw[pc] && !G.fw[c]) return false;   // Abkürzung darf das Fahrwasser nicht verlassen
       const d = dist[c]; if (d >= clrU) continue;
-      const ref = Math.min(clrU, dist[cells[i + Math.round((j - i) * s / n)]]);
+      const ref = Math.min(clrU, dist[pc]);
       if (d < Math.max(1, ref - 3)) return false;
     }
     return true;
@@ -460,6 +472,13 @@
       if (G.missing === G.total) { anyMissing = true; return null; }
       if (G.missing) anyMissing = true;
       const cellNm = nmPerUnit(lat) / G.s;
+      if (TP.fairways && TP.fairways.available() && opts.fairways !== false) {
+        const sw = toLL(G, [0, G.H]), ne = toLL(G, [G.W, 0]);
+        try {
+          const feats = await TP.fairways.load({ s: sw.lat, w: sw.lng, n: ne.lat, e: ne.lng });
+          if (feats.length) G.fwCount = TP.fairways.rasterize(G, feats, ll => toCell(G, ll), cellNm);
+        } catch (e) { console.warn('fairways', e); }
+      }
       const clrU = Math.round(3 * Math.max(1.5, Math.min(R.MAX_CLR_CELLS, clearanceNm / cellNm)));
       const snapR = Math.max(3, Math.min(80, Math.ceil(0.25 / cellNm)));
       prog(base + span * 0.55, TP.t('routing.progSearch'));

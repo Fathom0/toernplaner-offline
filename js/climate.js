@@ -51,6 +51,37 @@
   };
   C.ready = () => !!D;
 
+  /* ---- Meeresströmung (Klimamittel, data/climate/currents.js, optional) ---- */
+  let CU = null, cuLoading = null;
+  C.loadCurrents = () => {
+    if (CU) return Promise.resolve(true);
+    const dec = w => ({ lat0: w.lat0, dlat: w.dlat, nlat: w.nlat, lon0: w.lon0, dlon: w.dlon, nlon: w.nlon, scale: w.scale, u: b64(w.u, Int8Array), v: b64(w.v, Int8Array) });
+    if (window.TP_CLIMATE_CURRENT) { CU = dec(window.TP_CLIMATE_CURRENT); return Promise.resolve(true); }
+    return cuLoading || (cuLoading = new Promise(res => {
+      const el = document.createElement('script'); el.src = BASE + 'currents.js'; el.async = true;
+      el.onload = () => { el.remove(); try { CU = window.TP_CLIMATE_CURRENT ? dec(window.TP_CLIMATE_CURRENT) : null; } catch (e) { console.warn(e); } res(!!CU); };
+      el.onerror = () => { el.remove(); cuLoading = null; res(false); };
+      document.head.appendChild(el);
+    }));
+  };
+  function sampleCur(m, lat, lng) {
+    let y = (lat - CU.lat0) / CU.dlat; if (y < 0 || y > CU.nlat - 1) return { u: 0, v: 0 };
+    const i0 = Math.min(CU.nlat - 2, Math.floor(y)), fy = y - i0;
+    const x = ((lng - CU.lon0) % 360 + 360) % 360 / CU.dlon, j0 = Math.floor(x) % CU.nlon, j1 = (j0 + 1) % CU.nlon, fx = x - Math.floor(x);
+    const base = m * CU.nlat * CU.nlon, at = (arr, i, j) => arr[base + i * CU.nlon + j];
+    const bil = arr => (at(arr, i0, j0) * (1 - fx) + at(arr, i0, j1) * fx) * (1 - fy) + (at(arr, i0 + 1, j0) * (1 - fx) + at(arr, i0 + 1, j1) * fx) * fy;
+    return { u: bil(CU.u) / CU.scale, v: bil(CU.v) / CU.scale };
+  }
+  /** mittlere Oberflächenströmung → {u, v} in kn (Ost/Nord, wohin) | null (nicht geladen) */
+  C.currentAt = (lat, lng, date) => {
+    if (!CU) return null;
+    const mp = monthPos(date || new Date()), m0 = ((Math.floor(mp) % 12) + 12) % 12, m1 = (m0 + 1) % 12, f = mp - Math.floor(mp);
+    const a = sampleCur(m0, lat, lng), b = sampleCur(m1, lat, lng);
+    return { u: (a.u * (1 - f) + b.u * f) * MS2KN, v: (a.v * (1 - f) + b.v * f) * MS2KN };
+  };
+  /** Stromkomponente längs Kurs brg (kn, + = mitlaufend) */
+  const alongOf = (c, brg) => { if (!c) return 0; const r = brg * Math.PI / 180; return c.u * Math.sin(r) + c.v * Math.cos(r); };
+
   /** Breitenindex (Gauß-Raster, Nord→Süd) → [i0, f] */
   function latPos(lat) {
     const L = D.lat; if (lat >= L[0]) return [0, 0]; if (lat <= L[L.length - 1]) return [L.length - 2, 1];
@@ -111,7 +142,9 @@
 
   /**
    * Schnellste Route von a nach b mit Klimawind.
-   * opts: {start: Date, speed (kn, Planungsfahrt), tackAngle (°), signal, onProgress(f, text), clearanceNm}
+   * opts: {start: Date, speed (kn, Planungsfahrt), tackAngle (°), signal, onProgress(f, text), clearanceNm,
+   *        currents (Standard true: Klima-Meeresströmung einrechnen),
+   *        wind(lat, lng, date) / current(lat, lng, date) / timeBin(ms) – eigene Felder (z. B. Vorhersage, TP.wxroute)}
    * → {ok, path, dist, hours, direct:{dist, hours}, stats:{avgWind, upwindPct, lightPct}} | {ok:false, code, message}
    */
   C.route = async (a, b, opts = {}) => {
@@ -122,6 +155,9 @@
     if (Dnm > MAX_NM) return fail('too-far', 'clim.tooFar', { max: MAX_NM });
     prog(0.02, TP.t('clim.progLoad'));
     if (!(await C.load())) return fail('no-data', 'clim.noData');
+    const useCur = opts.currents !== false && (opts.current || await C.loadCurrents());
+    const windFn = opts.wind || C.windAt, curFn = useCur ? (opts.current || C.currentAt) : null;
+    const timeBin = opts.timeBin || (ms => Math.round(monthPos(ms) * 2) + 2);   // Standard: halbmonatlich
     const speed = +opts.speed > 0 ? +opts.speed : 6, tackAngle = +opts.tackAngle || 45, start = opts.start ? new Date(opts.start) : new Date();
     const signal = opts.signal;
     // Raster: großzügig gepolstert (Passatroute weicht weit nach Süden/Norden aus), ~6 sm/Zelle oder gröber
@@ -144,19 +180,26 @@
     const cellOf = ll => { const c = X.toCell(G, ll); return [c[0], c[1]]; };
     const si = X.snap(G, ...cellOf(a), 40), ei = X.snap(G, ...cellOf(b), 40);
     if (si < 0 || ei < 0) return fail('no-path', 'routing.notOnWater');
-    // Windcache je Zelle und Monat (lazy): dir, speed
-    const wcache = new Map();
+    // Wind-/Stromcache je Zelle und Zeitraster (lazy)
+    const wcache = new Map(), ccache = new Map();
     const windCell = (i, t) => {
-      const mp = monthPos(t), key = i * 32 + Math.round(mp * 2) + 2;   // halbmonatlich gerastert
+      const key = i * 4096 + timeBin(t);
       let w = wcache.get(key);
-      if (!w) { w = C.windAt(rowLat[(i / W) | 0], colLng[i % W], t); wcache.set(key, w); }
+      if (!w) { w = windFn(rowLat[(i / W) | 0], colLng[i % W], new Date(t)); wcache.set(key, w); }
       return w;
+    };
+    const curCell = (i, t) => {
+      if (!curFn) return null;
+      const key = i * 4096 + timeBin(t);
+      let c = ccache.get(key);
+      if (c === undefined) { c = curFn(rowLat[(i / W) | 0], colLng[i % W], new Date(t)) || null; ccache.set(key, c); }
+      return c;
     };
     // Küstennähe: leichter Aufschlag (Klimawind gilt auf offener See; Häfen erreicht die Feinprüfung)
     const clr = 3 * 2;
     const coast = i => { const d = dist[i]; return d >= clr ? 1 : 1 + 0.5 * (clr - d) / clr; };
     const gx = ei % W, gy = (ei / W) | 0;
-    const vmax = speed * 1.05;
+    const vmax = speed * 1.05 + (curFn ? 2.5 : 0);   // zulässige Heuristik auch mit Strom
     const h = i => { const x = i % W, y = (i / W) | 0; const dx = x - gx, dy = y - gy; return Math.hypot(dx, dy) * Math.min(rowNm[y], rowNm[gy]) / vmax; };
     const g = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
     // Binärheap
@@ -176,7 +219,7 @@
         await new Promise(r => setTimeout(r, 0));
       }
       const cx = cur % W, cy = (cur / W) | 0, gc = g[cur];
-      const w = windCell(cur, t0 + gc * 3600e3);
+      const w = windCell(cur, t0 + gc * 3600e3), cc = curCell(cur, t0 + gc * 3600e3);
       for (const d of DIRS) {
         const nx = cx + d.dx, ny = cy + d.dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const ni = ny * W + nx; if (!mask[ni] || closed[ni]) continue;
@@ -184,7 +227,8 @@
         if (d.len > 1 && !X.los(G, [cx + 0.5, cy + 0.5], [nx + 0.5, ny + 0.5], 0)) continue;
         const nm = d.len * (rowNm[cy] + rowNm[ny]) / 2;
         const f = Math.max(0.05, speedOn(d.brg, w, tackAngle));
-        const ng = gc + nm / (speed * f) * coast(ni);
+        const sog = Math.max(speed * 0.1, speed * f + alongOf(cc, d.brg));
+        const ng = gc + nm / sog * coast(ni);
         if (ng < g[ni]) { g[ni] = ng; par[ni] = cur; push(ni, ng + h(ni)); }
       }
     }
@@ -206,27 +250,28 @@
     const path = [{ lat: a.lat, lng: a.lng }, ...simp.slice(1, -1).map(p => X.toLL(G, p)), { lat: b.lat, lng: b.lng }];
     // Kennzahlen entlang der gefundenen Route (Zeit, Wind, Am-Wind-Anteil, Flaute)
     const evalPath = P => {
-      let t = 0, d = 0, wsum = 0, up = 0, light = 0;
+      let t = 0, d = 0, wsum = 0, up = 0, light = 0, csum = 0;
       for (let k = 1; k < P.length; k++) {
         const p = P[k - 1], q = P[k], r = TP.nav.rhumb(p, q), n = Math.max(1, Math.ceil(r.dist / 20));
         for (let s = 0; s < n; s++) {
           const f = (s + 0.5) / n, ll = { lat: p.lat + (q.lat - p.lat) * f, lng: p.lng + (q.lng - p.lng) * f };
-          const w = C.windAt(ll.lat, ll.lng, new Date(t0 + t * 3600e3)), seg = r.dist / n;
-          const v = speed * Math.max(0.05, speedOn(r.brg, w, tackAngle));
-          t += seg / v; d += seg; wsum += w.speed * seg;
+          const when = new Date(t0 + t * 3600e3), w = windFn(ll.lat, ll.lng, when), seg = r.dist / n;
+          const ca = curFn ? alongOf(curFn(ll.lat, ll.lng, when), r.brg) : 0;
+          const v = Math.max(speed * 0.1, speed * Math.max(0.05, speedOn(r.brg, w, tackAngle)) + ca);
+          t += seg / v; d += seg; wsum += w.speed * seg; csum += ca * seg;
           if (TP.nav.twa(r.brg, w.dir) < tackAngle) up += seg;
           if (w.speed < 6) light += seg;
         }
       }
-      return { hours: t, dist: d, avgWind: d ? wsum / d : 0, upwindPct: d ? 100 * up / d : 0, lightPct: d ? 100 * light / d : 0 };
+      return { hours: t, dist: d, avgWind: d ? wsum / d : 0, upwindPct: d ? 100 * up / d : 0, lightPct: d ? 100 * light / d : 0, avgCurrent: d ? csum / d : 0 };
     };
     prog(0.86, TP.t('routing.progCheck', { n: 0, total: path.length - 1 }));
     let res = { ok: true, path, dist: TP.nav.pathLength(path), zoom: dz };
     if (R.polish) { const pr = await R.polish(res, { signal, clearanceNm: opts.clearanceNm }, prog, 0.86); if (pr && pr.ok) res = pr; else if (pr && pr.code === 'aborted') return pr; }
     const st = evalPath(res.path), dir = evalPath([a, b]);
     prog(1, TP.t('routing.progDone'));
-    return Object.assign(res, { ok: true, climate: true, hours: st.hours, stats: { avgWind: st.avgWind, upwindPct: st.upwindPct, lightPct: st.lightPct }, direct: { dist: dir.dist, hours: dir.hours, upwindPct: dir.upwindPct } });
+    return Object.assign(res, { ok: true, climate: true, hours: st.hours, stats: { avgWind: st.avgWind, upwindPct: st.upwindPct, lightPct: st.lightPct, avgCurrent: st.avgCurrent, currents: !!curFn }, direct: { dist: dir.dist, hours: dir.hours, upwindPct: dir.upwindPct } });
   };
 
-  C._ = { monthPos, speedOn, DIRS, sample: (m, lat, lng) => D && sample(m, lat, lng) };
+  C._ = { monthPos, speedOn, alongOf, DIRS, sample: (m, lat, lng) => D && sample(m, lat, lng) };
 })(window.TP);

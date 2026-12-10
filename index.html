@@ -84,6 +84,7 @@
       <label class="fld"><span data-i18n="set.lang">Sprache</span><select id="setLang"><option value="de">Deutsch</option><option value="en">English</option><option value="hr">Hrvatski</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="fr">Français</option><option value="es">Español</option><option value="pl">Polski</option></select></label>
       <label class="fld" style="margin-top:8px"><span data-i18n="set.theme">Darstellung</span><select id="setTheme"><option value="light" data-i18n="set.theme.light">Hell</option><option value="dark" data-i18n="set.theme.dark">Dunkel</option><option value="night" data-i18n="set.theme.night">Nachtmodus (rot)</option></select></label>
       <label class="switch" style="margin-top:8px"><input type="checkbox" id="setAutoRoute"><span></span> <i data-i18n="set.autoroute">Land automatisch umfahren</i></label>
+      <label class="switch" style="margin-top:8px"><input type="checkbox" id="setCurrentEta"><span></span> <i data-i18n="set.currentEta">Strömung in Fahrzeiten einrechnen</i></label>
       <label class="fld"><span data-i18n="set.upwind">Am-Wind-Warnung unter (° zum Wind)</span><input type="number" id="setUpwind" min="20" max="90" step="5"></label>
     </div>
 
@@ -107,11 +108,14 @@
 <script src="js/state.js"></script>
 <script src="js/tiles.js"></script>
 <script src="js/mvt.js"></script>
+<script src="data/fairways/index.js"></script>
+<script src="js/fairways.js"></script>
 <script src="js/routing.js"></script>
 <script src="data/places/index.js"></script>
 <script src="js/osm.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/climate.js"></script>
+<script src="js/wxroute.js"></script>
 <script src="js/hazards.js"></script>
 <script src="js/i18n-more.js"></script>
 <script src="js/app.js"></script>

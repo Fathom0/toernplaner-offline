@@ -6,16 +6,13 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 ## Navigation & Berechnung
 - [ ] **Missweisung** (WMM-Modell offline) → missweisende Kurse zusätzlich anzeigen – M, ★★★
 - [ ] **Großkreis vs. Loxodrome** umschaltbar für lange Schläge – S, ★
-- [ ] **Strom in die ETA-Berechnung einbeziehen** (Fahrt über Grund aus Strömungsvorhersage) – M, ★★
 
 ## Wasser-Routing & Binnen
-- [ ] **Wetterrouting mit aktueller Vorhersage** (Isochronen über 7–16 Tage, Open-Meteo) zusätzlich zum Klimarouting – L, ★★★
-- [ ] **Meeresströmungen im Klimarouting** (Golfstrom, Kanarenstrom, Äquatorialstrom) – M, ★★
-- [ ] **Betonnte Fahrwasser und empfohlene Kurse bevorzugen** (OpenSeaMap `fairway`, `recommended_track`, `navigation_line` – als mitgelieferter Bestand wie die Häfen) – M, ★★★
-- [ ] **Brücken-Öffnungszeiten** in die Zeitplanung einrechnen (wie Schleusen) – S, ★★
+- [ ] **Brücken- und Schleusenzeiten im Routing** (bei langer Wartezeit Alternativstrecke vorschlagen) – M, ★
 
 ## Wetter
 - [ ] **Wellenhöhe & Böen-Warnung** pro Etappe mit Grenzwerten der Crew – S, ★★
+- [ ] **Wellen und Böen im Wetterrouting** (Grenzwerte meiden, Fahrt bei Seegang reduzieren) – M, ★★
 
 ## Karten & Offline
 - [ ] **Import eigener Karten** (MBTiles, georeferenzierte Bilder) – M, ★★
@@ -44,6 +41,11 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 - [x] Weitere Sprachen: Französisch, Spanisch, Polnisch
 - [x] Routenfindung mit Wunschabstand zur Küste, mittig in Engstellen
 - [x] Fernrouten bis 1500 sm, Passat-/Klimarouting für Überfahrten
+- [x] Wetterrouting mit aktueller Vorhersage (Wind + Strömung, Open-Meteo)
+- [x] Meeresströmungen im Klimarouting (NOAA GODAS)
+- [x] Strom in den Fahrzeiten (Fahrt über Grund)
+- [x] Betonnte Fahrwasser und empfohlene Kurse bevorzugen (OpenSeaMap, mitgeliefert)
+- [x] Brücken-Öffnungszeiten in der Zeitplanung
 
 ### Version 0.3.0
 - [x] Kreuzschläge abschätzen (Mehrweg und Zeit bei Am-Wind-Kursen)

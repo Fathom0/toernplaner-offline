@@ -34,11 +34,13 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 ### Törn- und Routenplanung
 - Mehrere Törns anlegen, duplizieren, löschen; **Rückgängig/Wiederholen** mit ⌘/Strg+Z.
 - **Route planen**: Klick setzt Wegpunkt, Ziehen verschiebt, Klick auf eine Teilstrecke fügt einen Punkt ein, `Entf` löscht den letzten Punkt, `Esc` beendet den Modus.
-- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser). Die Route hält einen **Wunschabstand zur Küste** (Bootsdaten, Standard 0,5 sm) und fährt in Kanälen, Sunden und Hafeneinfahrten möglichst **mittig**; wo es enger ist, geht sie trotzdem durch. Automatisch geroutet werden Strecken bis **1500 sm** (z. B. Hamburg → Lissabon, Split → Piräus); längere bitte mit Zwischenpunkten.
-- **Passat-/Klimaroute für lange Überfahrten** (Schläge ab 250 sm, Button „🌬 Passatroute“; Strecken über 1500 sm automatisch): sucht die **schnellste** Route nach dem mittleren Wind des Reisemonats (Klimanormal 1991–2020) mit Polaren und Kreuzen – z. B. Kanaren → Karibik im Dezember erst nach Südwesten in den beständigen Passat, Karibik → Azoren im Mai nördlich um das Azorenhoch. Beständigkeit des Windes wird berücksichtigt (wechselhafte Zonen zählen schwächer). Anzeige: geschätzte Dauer im Vergleich zur direkten Linie, mittlerer Wind, Am-Wind-Anteil. **Klimamittel, keine Vorhersage.**
+- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser). Die Route hält einen **Wunschabstand zur Küste** (Bootsdaten, Standard 0,5 sm) und fährt in Kanälen, Sunden und Hafeneinfahrten möglichst **mittig**; wo es enger ist, geht sie trotzdem durch. Automatisch geroutet werden Strecken bis **1500 sm** (z. B. Hamburg → Lissabon, Split → Piräus); längere bitte mit Zwischenpunkten. **Betonnte Fahrwasser und empfohlene Kurse** (OpenSeaMap, mitgeliefert) werden bevorzugt: die Route folgt ihnen, statt knapp an Untiefen entlang abzukürzen.
+- **Passat-/Klimaroute für lange Überfahrten** (Schläge ab 250 sm, Button „🌬 Passatroute“; Strecken über 1500 sm automatisch): sucht die **schnellste** Route nach dem mittleren Wind des Reisemonats (Klimanormal 1991–2020) mit Polaren und Kreuzen – z. B. Kanaren → Karibik im Dezember erst nach Südwesten in den beständigen Passat, Karibik → Azoren im Mai nördlich um das Azorenhoch. Beständigkeit des Windes wird berücksichtigt (wechselhafte Zonen zählen schwächer). Mittlere **Meeresströmungen** (Golfstrom, Kanarenstrom, Äquatorialströme; NOAA GODAS) fließen ein. Anzeige: geschätzte Dauer im Vergleich zur direkten Linie, mittlerer Wind, Am-Wind-Anteil. **Klimamittel, keine Vorhersage.**
+- **Wetterroute** (Schläge ab 30 sm, Abfahrt in den nächsten ~15 Tagen, Button „⛅ Wetterroute“): dieselbe Suche mit der **aktuellen Wind- und Strömungsvorhersage** (Open-Meteo, Wind bis 16 Tage, Strömung ~10 Tage); danach Klimamittel. Angezeigt wird, welcher Anteil der Strecke aus der Vorhersage stammt.
 - **Etappenziele (⚓)** = Übernachtungen → Tagesetappen, optional Liegetage. **Pausen (☕)** verlängern eine Etappe, ohne sie zu beenden.
 - Pro Etappe: eigene Ø-Fahrt, Motorfahrt, Liegegebühr, **Ausweichhäfen**.
 - Pro Schlag: Distanz (sm), rechtweisender Kurs, Dauer, **Wind** (Richtung/Stärke), **Strom** (mitlaufend/gegenan) und **Am-Wind-Warnung**.
+- **Strom in den Fahrzeiten**: Fahrt über Grund = Fahrt durchs Wasser + Stromkomponente längs Kurs (Vorhersage zur Schlagmitte); die Zeitänderung steht am Schlag (≋) und in der Etappe. Abschaltbar in den Einstellungen.
 - **Tageslicht-Check**: Warnung bei Abfahrt vor Sonnenaufgang oder Ankunft nach Sonnenuntergang.
 - **Kreuzschläge**: Am-Wind-Schläge werden um den Mehrweg beim Kreuzen verlängert (Wendewinkel aus den Bootsdaten).
 - **Beste Abfahrt**: je Etappe die besten Abfahrtszeiten der nächsten 48 h nach Wind, Böen, Am-Wind-Anteil und Tageslicht – per Klick übernehmen.
@@ -46,7 +48,7 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 
 ### Revierprüfung (Binnen & See)
 „Route prüfen“ (oder automatisch nach Änderungen) sucht entlang der Route:
-- **Brücken** mit Durchfahrtshöhe unter der Masthöhe (feste sperren, bewegliche mit Öffnungszeiten),
+- **Brücken** mit Durchfahrtshöhe unter der Masthöhe (feste sperren, bewegliche mit Öffnungszeiten) – muss eine bewegliche Brücke öffnen, fließen **Wartezeit bis zur nächsten Öffnung** und Öffnungsdauer in die Etappenzeit ein,
 - **nicht schiffbare Wasserstraßen** bzw. zu wenig Tiefgang/Breite/Länge laut OSM,
 - **Schleusen** – Durchfahrt und Wartezeit laut Öffnungszeiten fließen in die Etappenzeit ein,
 - **Sperr-, Natur- und militärische Schutzgebiete**,
@@ -106,11 +108,15 @@ js/tiles.js                 Rasterkacheln, Offline-Cache, Gebiets-Download, Kart
 js/mvt.js, js/routing.js    Vektorkachel-Decoder, Wasser-Routing (Land-Umfahrung)
 js/osm.js                   Häfen/Ankerplätze/Schleusen aus OSM, Details, Bilder
 data/places/                mitgelieferter Orte-Bestand (5°-Kacheln, Namensindex) – wird erzeugt
-tools/build_places.py       erzeugt data/places aus Geofabrik-Extrakten (osmium)
+js/fairways.js              Fahrwasser/empfohlene Kurse laden und ins Routing-Raster eintragen
+data/fairways/              mitgelieferte Fahrwasser (5°-Kacheln) – wird erzeugt
+tools/build_places.py       erzeugt data/places und data/fairways aus Geofabrik-Extrakten (osmium)
 .github/workflows/places.yml  monatliche Aktualisierung des Orte-Bestands
 js/weather.js               Wind, Strom, Gezeiten, Kreuzen, beste Abfahrt, Windlayer
 js/climate.js               Klimawind (Monatsmittel) und Passat-/Klimarouting für Überfahrten
+js/wxroute.js               Wetterrouting mit aktueller Vorhersage (Felder für die Klimarouting-Suche)
 data/climate/wind.js        mittlerer Wind je Monat weltweit (tools/build_climate.py, einmalig erzeugt)
+data/climate/currents.js    mittlere Oberflächenströmung je Monat (tools/build_currents.py, einmalig erzeugt)
 js/hazards.js               Revierprüfung: Brücken, Schleusen, Schiffbarkeit, Sperrgebiete, Tiefe
 js/i18n-more.js             Kroatisch, Italienisch, Niederländisch, Französisch, Spanisch, Polnisch
 js/app.js                   Karte, Ebenen, Modi, Dialoge, Suche, GPS, Start
@@ -146,6 +152,8 @@ Zum Ausprobieren mit einer Region: `python3 tools/build_places.py --region europ
 - Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Bitte die [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) beachten.
 - Seezeichen: © OpenSeaMap (CC BY-SA).
 - Klimawind (Passatrouting): NCEP/NCAR Reanalysis 1, Monatsmittel 1991–2020 – NOAA PSL, Boulder, Colorado, USA, [psl.noaa.gov](https://psl.noaa.gov) (frei nutzbar).
+- Klima-Meeresströmung: NCEP GODAS, Monatsmittel 2016–2025 (5 m Tiefe) – NOAA PSL, [psl.noaa.gov](https://psl.noaa.gov) (frei nutzbar).
+- Fahrwasser/empfohlene Kurse: © OpenStreetMap-Mitwirkende / OpenSeaMap (ODbL 1.0), mitgeliefert aus Geofabrik-Extrakten.
 - Wasserflächen fürs Routing: © OpenStreetMap-Mitwirkende über [OpenFreeMap](https://openfreemap.org) (OpenMapTiles-Schema).
 - Häfen/Schleusen: © OpenStreetMap-Mitwirkende (ODbL 1.0) – mitgelieferter Bestand aus [Geofabrik](https://download.geofabrik.de)-Extrakten, Ergänzung über die Overpass API; Bilder: Wikimedia Commons (Lizenz/Autor werden je Bild angezeigt); Beschreibungen: Wikipedia (CC BY-SA).
 - Wetter, Strömung, Gezeiten: [Open-Meteo](https://open-meteo.com) (CC BY 4.0) – Modelldaten, keine amtlichen Gezeitentafeln.

@@ -15,13 +15,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 - Lange Fahrzeiten werden in Tagen angezeigt (z. B. „18 d 19:44 h“).
 - **Fernrouten bis 1500 sm** automatisch über Wasser (vorher 400 sm): Grobsuche auf groben Wasserdaten, danach Feinprüfung aller Abschnitte gegen Land (mit Fortschrittsanzeige). Offline-Download der Routing-Daten enthält dafür zusätzlich die groben Zoomstufen 5–6.
 - **Wunschabstand zur Küste** in den Bootsdaten (Standard 0,5 sm) für die automatische Routenfindung.
+- **Wetterrouting mit aktueller Vorhersage** (Button „⛅ Wetterroute“ an Schlägen ab 30 sm): schnellste Route nach Wind- und Strömungsvorhersage von Open-Meteo (Wind bis 16 Tage, Strömung ~10 Tage, danach Klimamittel); Anzeige des Vorhersageanteils. Vorhersagedaten werden zwischengespeichert.
+- **Meeresströmungen im Klimarouting**: mittlere Oberflächenströmung je Monat (NOAA GODAS 2016–2025, mitgeliefert, `tools/build_currents.py`) – Golfstrom, Kanarenstrom, Äquatorialströme.
+- **Strom in den Fahrzeiten**: Fahrt über Grund aus Fahrt durchs Wasser und Stromkomponente längs Kurs; Zeitgewinn/-verlust am Schlag und in der Etappe, abschaltbar in den Einstellungen.
+- **Brücken-Öffnungszeiten** in der Zeitplanung: muss eine bewegliche Brücke für den Mast öffnen, werden Wartezeit bis zur nächsten Öffnung und Öffnungsdauer eingerechnet (wie bei Schleusen).
+- **Betonnte Fahrwasser und empfohlene Kurse bevorzugen**: OpenSeaMap-Fahrwasser, empfohlene Kurse und Leitlinien werden mitgeliefert (`data/fairways`, gleicher Workflow wie die Orte) und im Routing günstiger bewertet; Abkürzungen beim Glätten verlassen das Fahrwasser nicht.
 
 ### Geändert
 - **Routenfindung hält Abstand zur Küste**: statt ~0,05 sm jetzt 0,5 sm Wunschabstand mit stärkerem Aufschlag in Landnähe; in Engstellen fährt die Route mittig. Die Glättung zieht die Route nicht mehr an die Küste zurück, nur weil Start oder Ziel im Hafen liegen (Testrouten: Anteil < 0,2 sm vor Land z. B. Trogir–Split 63 % → 15 %, Split–Hvar 19 % → 4 %).
 - Online-Auffrischung über Overpass erst, wenn der mitgelieferte Bestand eines Gebiets älter als 45 Tage ist (vorher bei jedem neuen Gebiet).
 
 ### Bekannte Grenzen
-- Passatrouting nutzt Klimamittel (~1,9°-Raster): Flauten, Stürme und Strömungen (z. B. Golfstrom) sind nicht abgebildet; die Fahrzeit im Etappenplan bleibt die mit der Planungsgeschwindigkeit, die Klimadauer steht am Schlag.
+- Passatrouting nutzt Klimamittel (Wind ~1,9°, Strömung 1°-Raster): einzelne Flauten und Stürme sind nicht abgebildet, schmale Ströme (Floridastrom) erscheinen abgeschwächt; die Fahrzeit im Etappenplan bleibt die mit der Planungsgeschwindigkeit, die Klima-/Wetterdauer steht am Schlag.
+- Wetterroute: Vorhersage auf grobem Raster (0,5°–3°, höchstens ~420 Punkte), Wind ohne Böen-/Wellenbegrenzung; Planungshilfe, kein Ersatz für Wetterberichte unterwegs.
+- Strom in den Fahrzeiten: ein Vorhersagewert je Schlag (Schlagmitte zur mittleren Zeit) – bei langen Schlägen mit Gezeitenstrom nur grob.
 - Gezeiten-Tiefe ist eine Schätzung: Wasserstand über dem niedrigsten modellierten Wert der Vorhersage (≈ Seekartennull), nur im Vorhersagezeitraum (etwa 7 Tage) und nur wo das Modell nennenswerte Tide zeigt.
 
 ## [0.3.0] – 2026-12-03

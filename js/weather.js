@@ -850,7 +850,7 @@
 
   TP.wx = {
     // Abfragen
-    windAt, windForPoints, marineAt, marineForPoints, tides, legAnalysis, legText, bestDeparture, departureListHtml, prefetch, pointsInBounds,
+    ensure, windAt, windForPoints, marineAt, marineForPoints, tides, legAnalysis, legText, bestDeparture, departureListHtml, prefetch, pointsInBounds,
     // Karte
     createWindLayer, createTimeControl, tideChartSVG,
     // Cache

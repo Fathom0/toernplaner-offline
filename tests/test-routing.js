@@ -143,6 +143,23 @@
     T.ok(TP.routing.DEFAULT_CLEARANCE_NM >= 0.3, 'Standard-Küstenabstand');
   });
 
+  T.test('routing: Fahrwasser (G.fw) wird bevorzugt und beim Glätten nicht verlassen', async () => {
+    if (!TP.fairways) return;
+    // offenes Wasser, Fahrwasser als Bogen über y = 10 (Linie), Start/Ziel auf y = 40
+    const mk = () => gridFrom(200, 60, () => false);
+    const G0 = mk(), G1 = mk();
+    const n = TP.fairways.rasterize(G1, [{ id: 'w1', kind: 'r', pts: [[40, 10], [10, 40], [10, 160], [40, 190]] }], ll => [ll.lng, ll.lat], 0.05);
+    T.ok(n > 300 && G1.fw, 'markiert: ' + n);
+    const r0 = await RI.solveGrid(G0, [10.5, 40.5], [190.5, 40.5], { clrU: 3, snapR: 3 });
+    const r1 = await RI.solveGrid(G1, [10.5, 40.5], [190.5, 40.5], { clrU: 3, snapR: 3 });
+    const minY = r => Math.min(...r.pts.map(p => p[1]));
+    T.ok(minY(r0) > 35, 'ohne Fahrwasser gerade: ' + minY(r0).toFixed(1));
+    T.ok(minY(r1) < 15, 'mit Fahrwasser über den Bogen: ' + minY(r1).toFixed(1));
+    // Fläche: Scanline-Füllung
+    const G2 = mk(); TP.fairways.rasterize(G2, [{ id: 'w2', kind: 'f', pts: [[20, 50], [20, 70], [30, 70], [30, 50], [20, 50]] }], ll => [ll.lng, ll.lat], 1);
+    T.ok(G2.fw[25 * 200 + 60] === 1 && G2.fw[35 * 200 + 60] === 0, 'Fläche gefüllt, außen frei');
+  });
+
   T.test('routing: too-far / Projektion / Kachelzählung', async () => {
     const r = await TP.routing.route({ lat: 43, lng: 5 }, { lat: 10, lng: -40 });
     T.eq(r.ok, false); T.eq(r.code, 'too-far'); T.ok(r.message && r.message.includes('1500'), r.message);
