@@ -8,6 +8,9 @@ Voraussetzungen: Python 3 (nur Standardbibliothek), osmium-tool, curl.
   python3 tools/build_places.py                         # weltweit (alle Geofabrik-Kontinente, ~85 GB Download)
   python3 tools/build_places.py --pbf croatia.pbf --partial   # lokale Datei(en) testen
   python3 tools/build_places.py --region europe/croatia --partial
+  # verteilt (GitHub-Workflow): je Kontinent ein Teilergebnis, große Kontinente in Länderdateien
+  python3 tools/build_places.py --region europe --split --save part-europe.json
+  python3 tools/build_places.py --merge part-*.json --complete
 
 Ablauf je Region: Download → osmium tags-filter → osmium export (GeoJSON-Seq) → Auswahl wie die Overpass-Abfrage
 in js/osm.js → Datei löschen. Danach werden die Kacheln geschrieben:
@@ -21,6 +24,9 @@ Läuft monatlich im GitHub-Workflow .github/workflows/places.yml.
 """
 import argparse, datetime, json, math, os, re, shutil, subprocess, sys, tempfile, time
 
+# Sammelregionen, die sich mit anderen Unterregionen überschneiden (beim --split überspringen)
+COMPOSITE = {'alps', 'britain-and-ireland', 'dach', 'united-kingdom', 'sea'}
+GEOFABRIK_INDEX = 'https://download.geofabrik.de/index-v1-nogeom.json'
 REGIONS = ['africa', 'antarctica', 'asia', 'australia-oceania', 'central-america', 'europe', 'north-america', 'russia', 'south-america']
 GEOFABRIK = 'https://download.geofabrik.de/{}-latest.osm.pbf'
 TILE = 5            # Grad
@@ -162,20 +168,53 @@ def write(out, outdir, complete, source_date):
     return meta
 
 
+def children(region):
+    """Direkte Geofabrik-Unterregionen (ohne überlappende Sammelregionen) → Liste von Pfaden wie 'europe/germany'."""
+    import urllib.request
+    with urllib.request.urlopen(GEOFABRIK_INDEX, timeout=120) as r:
+        idx = json.loads(r.read().decode('utf-8'))
+    out = []
+    for f in idx['features']:
+        p = f['properties']
+        if p.get('parent') == region.split('/')[-1] and p['id'] not in COMPOSITE and p.get('urls', {}).get('pbf'):
+            url = p['urls']['pbf']
+            out.append(url.split('download.geofabrik.de/', 1)[1].replace('-latest.osm.pbf', ''))
+    return sorted(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--region', action='append', help='Geofabrik-Region, z. B. europe oder europe/croatia (mehrfach möglich)')
     ap.add_argument('--pbf', action='append', help='lokale .osm.pbf-Datei(en) statt Download')
     ap.add_argument('--partial', action='store_true', help='kein vollständiger Weltbestand (App lädt fehlende Gebiete weiter online)')
+    ap.add_argument('--split', action='store_true', help='Regionen in ihre Geofabrik-Unterregionen zerlegen (kleinere Downloads)')
+    ap.add_argument('--save', help='Teilergebnis als JSON speichern statt Kacheln zu schreiben')
+    ap.add_argument('--merge', nargs='+', help='Teilergebnisse (JSON) zusammenführen und Kacheln schreiben')
+    ap.add_argument('--complete', action='store_true', help='mit --merge: Ergebnis ist der vollständige Weltbestand')
     ap.add_argument('--work', help='Arbeitsverzeichnis für Downloads (Standard: temporär)')
     ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'places'))
     a = ap.parse_args()
+    if a.merge:
+        out = {}
+        for f in a.merge:
+            with open(f, encoding='utf-8') as fh:
+                part = json.load(fh)
+            out.update(part)
+            log(f'{f}: {len(part)} Orte (gesamt {len(out)})')
+        date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+        meta = write(out, os.path.abspath(a.out), a.complete, date)
+        log(f'Fertig: {meta["count"]} Orte in {len(meta["tiles"])} Kacheln')
+        return
     if not shutil.which('osmium'):
         sys.exit('osmium-tool fehlt (brew install osmium-tool / apt install osmium-tool)')
     work = a.work or tempfile.mkdtemp(prefix='places-')
     os.makedirs(work, exist_ok=True)
     out, t0 = {}, time.time()
-    sources = [('pbf', p) for p in (a.pbf or [])] + [('region', r) for r in (a.region or ([] if a.pbf else REGIONS))]
+    regions = a.region or ([] if a.pbf else REGIONS)
+    if a.split:
+        regions = [c for r in regions for c in (children(r) or [r])]
+        log(f'{len(regions)} Unterregionen: {" ".join(regions)}')
+    sources = [('pbf', p) for p in (a.pbf or [])] + [('region', r) for r in regions]
     for kind, src in sources:
         t1 = time.time()
         if kind == 'pbf':
@@ -187,6 +226,11 @@ def main():
         if kind == 'region':
             os.remove(pbf)
         log(f'{src}: {n} Orte, {(time.time() - t1) / 60:.1f} min (gesamt {len(out)})')
+    if a.save:
+        with open(a.save, 'w', encoding='utf-8') as fh:
+            json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))
+        log(f'Teilergebnis {a.save}: {len(out)} Orte, {(time.time() - t0) / 60:.1f} min')
+        return
     date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
     complete = not a.partial and not a.pbf and not a.region
     meta = write(out, os.path.abspath(a.out), complete, date)

@@ -1,5 +1,7 @@
 # Erzeugt den mitgelieferten Orte-Bestand (data/places) monatlich neu aus OpenStreetMap
-# (Geofabrik-Extrakte aller Kontinente, gefiltert mit osmium) und committet ihn.
+# (Geofabrik-Extrakte, gefiltert mit osmium) und committet ihn.
+# Je Kontinent ein paralleler Job (große Kontinente in Länderdateien, damit Platz und Zeit reichen),
+# danach führt ein Job die Teilergebnisse zusammen und committet.
 name: Orte-Bestand aktualisieren
 
 on:
@@ -19,25 +21,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  region:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 340
+    strategy:
+      fail-fast: true
+      max-parallel: 5               # Geofabrik schonen
+      matrix:
+        include:
+          - { region: europe, split: true }
+          - { region: north-america, split: true }
+          - { region: asia, split: true }
+          - { region: africa, split: false }
+          - { region: south-america, split: false }
+          - { region: russia, split: false }
+          - { region: australia-oceania, split: false }
+          - { region: central-america, split: false }
+          - { region: antarctica, split: false }
     steps:
       - uses: actions/checkout@v4
 
       - name: osmium installieren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && osmium --version | head -1
 
-      - name: Platz schaffen (Europa-Extrakt ~32 GB)
+      - name: Platz schaffen
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-          if [ -d /mnt ] && [ "$(df --output=avail -B1G /mnt | tail -1)" -gt "$(df --output=avail -B1G / | tail -1)" ]; then W=/mnt/places; else W=$RUNNER_TEMP/places; fi
-          sudo mkdir -p "$W" && sudo chown "$USER" "$W"
-          echo "WORK=$W" >> "$GITHUB_ENV"
-          df -h / /mnt || true
+          df -h /
 
-      - name: Bestand erzeugen
-        run: python3 tools/build_places.py --work "$WORK"
+      - name: Teilbestand erzeugen (${{ matrix.region }})
+        run: |
+          mkdir -p "$RUNNER_TEMP/work"
+          python3 tools/build_places.py --region ${{ matrix.region }} ${{ matrix.split && '--split' || '' }} \
+            --work "$RUNNER_TEMP/work" --save "part-${{ matrix.region }}.json"
+          df -h /
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.region }}
+          path: part-${{ matrix.region }}.json
+          retention-days: 3
+
+  merge:
+    needs: region
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+
+      - name: Zusammenführen
+        run: python3 tools/build_places.py --merge parts/part-*.json --complete
 
       - name: Committen
         run: |
