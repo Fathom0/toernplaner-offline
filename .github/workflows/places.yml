@@ -29,7 +29,11 @@ jobs:
       max-parallel: 5               # Geofabrik schonen
       matrix:
         include:
-          - { region: europe, split: true }
+          # Europa allein braucht > 6 h (Frankreich ~80 min) → auf vier Jobs verteilt
+          - { region: europe, split: true, chunk: 0/4, part: europe-0 }
+          - { region: europe, split: true, chunk: 1/4, part: europe-1 }
+          - { region: europe, split: true, chunk: 2/4, part: europe-2 }
+          - { region: europe, split: true, chunk: 3/4, part: europe-3 }
           - { region: north-america, split: true }
           - { region: asia, split: true }
           - { region: africa, split: false }
@@ -49,17 +53,18 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
           df -h /
 
-      - name: Teilbestand erzeugen (${{ matrix.region }})
+      - name: Teilbestand erzeugen (${{ matrix.part || matrix.region }})
         run: |
           mkdir -p "$RUNNER_TEMP/work"
           python3 tools/build_places.py --region ${{ matrix.region }} ${{ matrix.split && '--split' || '' }} \
-            --work "$RUNNER_TEMP/work" --save "part-${{ matrix.region }}.json"
+            ${{ matrix.chunk && format('--chunk {0}', matrix.chunk) || '' }} \
+            --work "$RUNNER_TEMP/work" --save "part-${{ matrix.part || matrix.region }}.json"
           df -h /
 
       - uses: actions/upload-artifact@v4
         with:
-          name: part-${{ matrix.region }}
-          path: part-${{ matrix.region }}.json
+          name: part-${{ matrix.part || matrix.region }}
+          path: part-${{ matrix.part || matrix.region }}.json
           retention-days: 3
 
   merge:

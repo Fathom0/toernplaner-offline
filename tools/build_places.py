@@ -10,6 +10,7 @@ Voraussetzungen: Python 3 (nur Standardbibliothek), osmium-tool, curl.
   python3 tools/build_places.py --region europe/croatia --partial
   # verteilt (GitHub-Workflow): je Kontinent ein Teilergebnis, große Kontinente in Länderdateien
   python3 tools/build_places.py --region europe --split --save part-europe.json
+  python3 tools/build_places.py --region europe --split --chunk 0/4 --save part-europe-0.json   # Teil 1 von 4
   python3 tools/build_places.py --merge part-*.json --complete
 
 Ablauf je Region: Download → osmium tags-filter → osmium export (GeoJSON-Seq) → Auswahl wie die Overpass-Abfrage
@@ -270,6 +271,7 @@ def main():
     ap.add_argument('--pbf', action='append', help='lokale .osm.pbf-Datei(en) statt Download')
     ap.add_argument('--partial', action='store_true', help='kein vollständiger Weltbestand (App lädt fehlende Gebiete weiter online)')
     ap.add_argument('--split', action='store_true', help='Regionen in ihre Geofabrik-Unterregionen zerlegen (kleinere Downloads)')
+    ap.add_argument('--chunk', help='mit --split: nur Teil K von N der Unterregionen, z. B. 0/4 (große Kontinente auf mehrere Jobs verteilen)')
     ap.add_argument('--save', help='Teilergebnis als JSON speichern statt Kacheln zu schreiben')
     ap.add_argument('--merge', nargs='+', help='Teilergebnisse (JSON) zusammenführen und Kacheln schreiben')
     ap.add_argument('--complete', action='store_true', help='mit --merge: Ergebnis ist der vollständige Weltbestand')
@@ -299,6 +301,9 @@ def main():
     regions = a.region or ([] if a.pbf else REGIONS)
     if a.split:
         regions = [c for r in regions for c in (children(r) or [r])]
+        if a.chunk:
+            k, n = (int(x) for x in a.chunk.split('/'))
+            regions = regions[k::n]   # verschränkt, damit große Länder sich verteilen
         log(f'{len(regions)} Unterregionen: {" ".join(regions)}')
     sources = [('pbf', p) for p in (a.pbf or [])] + [('region', r) for r in regions]
     for kind, src in sources:
