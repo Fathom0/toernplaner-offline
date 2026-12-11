@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("5_125",[
+["n1238375514",7.197396,125.710984,{"leisure":"marina","name":"Ocean View Marina"}],
+["n2203951973",9.333773,125.979959,{"leisure":"marina","name":"Cantilan harbour"}],
+["n9598831853",6.090569,125.156113,{"harbour":"yes","name":"Makar Cove","natural":"bay"}],
+["n13070092864",9.869707,125.968433,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070092887",9.867104,125.973385,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070092888",9.867214,125.974181,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070092911",9.865538,125.970465,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070092912",9.867193,125.968658,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070092913",9.86603,125.972171,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070105243",9.821775,125.97613,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13070105244",9.82142,125.976186,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13152739242",5.97058,125.285041,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w628624521",6.028762,125.143939,{"harbour":"yes","seamark:harbour:category":"fishing","seamark:type":"harbour","waterway":"dock"}],
+["w628624522",6.0348,125.144063,{"harbour":"yes","natural":"water","seamark:harbour:category":"fishing","seamark:type":"harbour"}],
+["w628624523",6.036068,125.143674,{"harbour":"yes","natural":"water","seamark:harbour:category":"fishing","seamark:type":"harbour"}],
+["w701233119",7.066169,125.676876,{"leisure":"marina"}],
+["w1411077101",5.549778,126.581903,{"cargo":"passengers;general","harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Miangas","name:en":"Miangas Port","port":"cargo","port:type":"seaport","seamark:harbour:category":"cargo;ferry","seamark:name":"Pelabuhan Miangas","seamark:type":"harbor"}],
+["w1411077112",5.550183,126.577381,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Penyeberangan Miangas","name:en":"Miangas Ferry Port"}],
+["w1430856389",5.97076,125.285143,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1547632792",9.253152,126.111561,{"intermittent":"no","lock":"yes","waterway":"canal","width":"10"}]
+]);

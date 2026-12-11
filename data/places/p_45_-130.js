@@ -1,0 +1,21 @@
+window.TP_PLACES_TILE("45_-130",[
+["n893249315",49.870749,-126.742214,{"waterway":"fuel"}],
+["n1655509951",49.995065,-125.583047,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n3012536245",48.837833,-125.138978,{"leisure":"marina","name":"Tyee Lodge Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n3769607572",49.978198,-126.845123,{"waterway":"fuel"}],
+["n5536478496",49.91695,-126.663128,{"fuel:diesel":"yes","waterway":"fuel"}],
+["n9458893054",49.711155,-126.50665,{"leisure":"marina","name":"Critter Cove","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://crittercove.com/"}],
+["n13761331543",49.158818,-125.899114,{"seamark:type":"anchorage"}],
+["n14085706180",48.829014,-125.127755,{"addr:street":"Rocky Lane","leisure":"marina","name":"Centennial Park Boat Launch & Moorage","phone":"+1-250-728-3006","website":"https://bamfieldparks.com"}],
+["w175797164",49.153597,-125.900394,{"leisure":"marina","name":"Fourth Street Public Dock","operator":"Tofino Harbour Authority","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w577553775",49.916769,-126.662678,{"leisure":"marina","name":"Westview Marina","website":"https://www.westviewmarina.com/"}],
+["w1504185481",49.154679,-125.90466,{"leisure":"marina","name":"The Shore Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1505934415",49.150698,-125.892395,{"leisure":"marina","name":"Crab Dock Marina","power_supply":"yes","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1505935022",49.154441,-125.910052,{"leisure":"marina","name":"First Street Public Dock","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1505944065",49.15207,-125.897346,{"leisure":"marina","name":"Whaling Wharf","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1505982522",49.152254,-125.897939,{"leisure":"marina","name":"G & N Towing Ltd","operator":"G & N Towing Ltd","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1506029825",49.151711,-125.896596,{"leisure":"marina","name":"Lions Gate Fisheries","operator":"Lions Gate Fisheries Ltd.","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1528008864",48.945843,-125.553721,{"leisure":"marina","name":"Inner Basin","operator":"District of Ucluelet","phone":"+1-250-726-4241","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1528008866",48.947087,-125.551063,{"leisure":"marina","name":"Outer Basin","operator":"District of Ucluelet","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1548057542",48.878169,-125.046782,{"addr:city":"Sarita","addr:postcode":"V0R 1B0","addr:province":"BC","addr:street":"Sugsaw Main","fee":"yes","leisure":"marina","name":"Poett Nook Marina & Campground","phone":"+1-250-720-9572","power_supply":"yes","sanitary_dump_station":"yes","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.poettnook.com/"}]
+]);

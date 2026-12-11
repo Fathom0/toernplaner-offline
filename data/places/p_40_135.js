@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("40_135",[
+["n1924811894",41.545808,139.987946,{"addr:city":"松前町","addr:county":"松前郡","addr:postcode":"049-1771","addr:province":"北海道","addr:quarter":"江良","leisure":"marina","name":"江良漁港","name:en":"ERA fishing port"}],
+["n1924814506",41.606779,139.982707,{"addr:city":"松前町","addr:county":"松前郡","addr:postcode":"049-1762","addr:province":"北海道","addr:quarter":"原口","leisure":"marina","name":"原口漁港","name:en":"HARAGUCHI fishing port"}],
+["n2970986145",40.002331,139.945131,{"waterway":"lock_gate"}],
+["n3378053509",42.175721,139.516871,{"leisure":"marina","name":"奥尻港","seamark:harbour:category":"marina","seamark:type":"harbour","wikidata":"Q11445671","wikipedia":"ja:奥尻港"}],
+["n3378053554",42.057822,139.451233,{"leisure":"marina","name":"青苗漁港","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4269763017",41.509656,139.384152,{"addr:city":"松前町","addr:county":"松前郡","addr:postcode":"049-1500","addr:province":"北海道","addr:quarter":"大島","harbour":"yes","name":"大島漁港","name:en":"Oshima fishing port","seamark:harbour:category":"fishing","seamark:type":"harbour"}],
+["n4269770156",41.362648,139.81549,{"addr:city":"松前町","addr:county":"松前郡","addr:postcode":"049-1500","addr:province":"北海道","addr:quarter":"小島","harbour":"yes","name":"小島漁港","name:en":"KOJIMA fishing port","seamark:harbour:category":"fishing","seamark:type":"harbour"}],
+["n9813642204",42.170605,139.516477,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9813653137",42.171514,139.516494,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9813653148",42.172036,139.516592,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9975565512",44.358638,135.846216,{"description":"44°21,50' N 135°50,70' E /пулково42","seamark:anchorage:name":"N 2","seamark:type":"anchorage"}],
+["n9975565513",44.353638,135.841216,{"description":"44°21,20' N 135°50,40' E /пулково42","seamark:anchorage:name":"N 1","seamark:type":"anchorage"}],
+["n9975586826",44.738642,136.326235,{"description":"44°44,30' N 136°19,50' E /пулково42","seamark:anchorage:name":"N 2","seamark:type":"anchorage"}],
+["n9975586827",44.745309,136.326235,{"description":"44°44,70' N 136°19,50' E /пулково42","seamark:anchorage:name":"N 1","seamark:type":"anchorage"}],
+["w1088890235",44.781226,136.392987,{"seamark:anchorage:name":"N 5","seamark:type":"anchorage"}],
+["w1088890236",44.776976,136.367903,{"seamark:anchorage:name":"N 4","seamark:type":"anchorage"}],
+["w1088890237",44.759226,136.36207,{"seamark:anchorage:name":"N 3","seamark:type":"anchorage"}],
+["w1088890238",43.702796,135.231607,{"seamark:anchorage:name":"N 174-А","seamark:type":"anchorage"}],
+["w1088890239",43.717212,135.247774,{"seamark:anchorage:name":"N 165","seamark:type":"anchorage"}],
+["w1380464421",42.456204,139.848468,{"name":"馬場川防潮水門","seamark:type":"gate","waterway":"lock_gate"}]
+]);

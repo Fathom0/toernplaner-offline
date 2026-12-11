@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("40_45",[
+["n1174617144",41.70644,45.822325,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n1182680467",41.75071,45.438795,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n1446459046",41.75109,45.31933,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11967102640",42.789738,46.797343,{"leisure":"marina"}],
+["n12431356904",43.324141,45.126947,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n12716297877",41.846587,45.134655,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13017018513",42.884675,46.889206,{"leisure":"marina"}],
+["n13056394485",40.483163,45.366055,{"operator":"Private","ref":"AC_1","seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n13056394486",40.50369,45.249961,{"operator":"Private","ref":"WP_1","seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n13414267418",42.989479,47.508434,{"harbour":"yes","name":"Makhachkala","port_of_entry":"yes","seamark:harbour:category":"fishing","seamark:name":"Makhachkala","seamark:type":"harbour"}],
+["n13416455044",42.988649,47.505397,{"harbour":"yes","name":"Makhachkala","port_of_entry":"yes","seamark:harbour:category":"bulk","seamark:type":"harbour"}],
+["n13416476288",43.007724,47.470627,{"harbour":"yes","name":"Makhachkala","port_of_entry":"yes","seamark:harbour:category":"tanker","seamark:name":"Boot Basin of Oil Harbor","seamark:type":"harbour"}],
+["n13421232057",40.359593,49.935479,{"harbour":"yes","name":"Baku","port_of_entry":"yes","seamark:type":"harbour"}],
+["n13464735849",42.853843,47.948467,{"seamark:mooring:category":"buoy","seamark:mooring:colour":"black","seamark:mooring:colour_pattern":"horizontal","seamark:mooring:shape":"barrel","seamark:name":"Mooring buoy","seamark:type":"mooring"}],
+["n13464759445",43.033362,47.498798,{"seamark:mooring:category":"buoy","seamark:mooring:colour":"black","seamark:mooring:colour_pattern":"horizontal","seamark:mooring:shape":"barrel","seamark:name":"Mooring buoy","seamark:type":"mooring"}],
+["w767790329",43.592759,46.76663,{"addr:city":"Бабаюрт","name":"рахму","waterway":"fuel"}],
+["w767790330",43.59281,46.766212,{"waterway":"fuel"}],
+["w1050449325",43.561369,46.981344,{"lock":"yes","name":"поливной","usage":"irrigation","waterway":"canal","width":"2"}],
+["w1086791343",43.055,47.629167,{"seamark:anchorage:name":"Район № 124","seamark:type":"anchorage"}],
+["w1086791344",43.1325,47.653333,{"seamark:anchorage:name":"Район № 122","seamark:type":"anchorage"}]
+]);

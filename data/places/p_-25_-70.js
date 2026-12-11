@@ -1,0 +1,11 @@
+window.TP_PLACES_TILE("-25_-70",[
+["n4084660061",-22.008772,-68.025094,{"waterway":"lock_gate"}],
+["n4084660067",-22.008807,-68.025053,{"waterway":"lock_gate"}],
+["n4084660068",-22.008808,-68.025126,{"waterway":"lock_gate"}],
+["n4084660075",-22.008844,-68.025083,{"waterway":"lock_gate"}],
+["n4084660083",-22.008872,-68.025181,{"waterway":"lock_gate"}],
+["n4084660096",-22.008909,-68.025138,{"waterway":"lock_gate"}],
+["n13986538988",-22.070878,-65.591081,{"material":"metal","seamark:type":"gate","waterway":"lock_gate"}],
+["n13986538991",-22.069905,-65.588365,{"material":"metal","seamark:type":"gate","waterway":"lock_gate"}],
+["w710744544",-22.02683,-68.620559,{"lock":"yes","waterway":"canal"}]
+]);

@@ -1,0 +1,23 @@
+window.TP_PLACES_TILE("-10_125",[
+["n9534833825",-8.083967,127.148505,{"leisure":"marina","name":"PELABUHAN KISAR - WONRELI 2","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n9534833835",-8.065803,127.213536,{"leisure":"marina","name":"PELABUHAN JAWALANG","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n9534833836",-8.079935,127.147603,{"leisure":"marina","name":"PELABUHAN NAMA","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1083090527",-8.739558,125.56504,{"name":"Fuel station","waterway":"fuel"}],
+["w1134676658",-8.568446,125.531399,{"seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}],
+["w1203375628",-8.570831,125.619071,{"addr:city":"Dili","addr:postcode":"Cristo Rei","addr:street":"Rua Fatu - Ahi","name":"Cdfg - Pertamina Fuel Station Becora","operator:type":"private","seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}],
+["w1315888391",-8.285684,125.127421,{"cargo":"passengers","harbour":"yes","industrial":"port","landuse":"industrial","local_ref":"MRG","name":"Pelabuhan Maritaing","name:en":"Maritaing Port"}],
+["w1360955567",-7.143583,128.665035,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Damar","name:en":"Damar Port","ref":"DMR"}],
+["w1360955570",-8.108584,127.815529,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Moa","name:en":"Moa Port","ref":"KWU"}],
+["w1360955571",-8.168059,127.662986,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Leti","name:en":"Leti Port","ref":"LEI"}],
+["w1360955575",-8.079732,127.147809,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Kisar","name:en":"Kisar Port","ref":"KXR"}],
+["w1360955580",-7.688636,126.329963,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Lurang","name:en":"Lurang Port","ref":"LRN"}],
+["w1392278039",-8.216049,128.095146,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Penyeberangan Sila","name:en":"Sila Ferry Port"}],
+["w1392287762",-7.589111,127.368622,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Hila"}],
+["w1395876049",-7.927967,126.403797,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Penyeberangan Ilwaki"}],
+["w1395876050",-7.9308,126.409132,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Ilwaki"}],
+["w1395887783",-8.00463,125.761602,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Lirang"}],
+["w1395887787",-7.743223,125.9162,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Eray"}],
+["w1395912269",-7.658591,126.802929,{"harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Arwala"}],
+["w1426020006",-9.122343,125.677537,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1582326693",-7.89602,129.857905,{"cargo":"passengers;general","harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Kroing","name:en":"Kroing Port","port":"cargo","port:type":"seaport"}]
+]);

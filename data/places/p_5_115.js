@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("5_115",[
+["n318298666",5.273078,115.249372,{"leisure":"marina"}],
+["n1524453516",6.009247,116.009058,{"leisure":"marina","name":"Sapi Pier","name:en":"Sapi Pier","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n1696992820",5.000382,115.063741,{"addr:street":"Simpang 287","leisure":"marina","name":"Royal Brunei Yacht Club","name:en":"Royal Brunei Yacht Club","opening_hours":"Mo-Th 10:00-22:00; Fr 08:00-12:00, 14:00-22:00; Sa-Su 08:00-22:00","phone":"+6732772011","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.royalbruneiyachtclub.org/"}],
+["n2113203594",5.950838,116.044442,{"leisure":"marina","name":"Kinabalu Yacht Club","name:en":"Kinabalu Yacht Club","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n2417759945",9.68671,118.74962,{"harbour":"yes","name":"Mangingisda Pier","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n3331280133",6.072095,118.312318,{"leisure":"marina","name":"Taganak Port","name:en":"Taganak Port","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n3339869810",6.87966,116.845736,{"amenity":"ferry_terminal","cargo":"passengers","ferry":"yes","harbour":"yes","name":"Pelabuhan Kudat","name:en":"Kudat Port","public_transport":"station"}],
+["n4038661887",5.51046,118.561631,{"leisure":"marina","name":"Jeti Nelayan 1"}],
+["n4038664019",5.508141,118.559315,{"leisure":"marina","name":"Jeti Nelayan 2"}],
+["n4038665137",5.506534,118.557822,{"leisure":"marina","name":"Jeti Nelayan 3"}],
+["w796340214",9.924734,115.529134,{"leisure":"marina","name":"美济礁港区","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1355098388",6.0325,116.091,{"name":"J-3","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}],
+["w1355098389",6.047336,116.095834,{"name":"J-1","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}],
+["w1355098390",6.039996,116.093334,{"name":"J-2","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}],
+["w1355098391",6.040999,116.085668,{"name":"J-6","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}],
+["w1355098392",6.048334,116.088002,{"name":"J-6","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}],
+["w1355098393",6.043954,116.078185,{"name":"S-1","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}],
+["w1355098397",6.025168,116.088668,{"name":"J-4","seamark:anchorage:category":"cargo, tanker, container","seamark:anchorage:radius":"420","seamark:anchorage:restriction":"designated","seamark:type":"anchorage"}]
+]);

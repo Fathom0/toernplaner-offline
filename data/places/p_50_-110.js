@@ -1,0 +1,23 @@
+window.TP_PLACES_TILE("50_-110",[
+["n2165996446",52.734908,-108.267343,{"leisure":"marina","name":"Boat Launch"}],
+["n2648636170",53.952449,-106.087954,{"leisure":"marina","name":"Waskesiu Lake Marina"}],
+["n2658814651",53.759829,-105.294068,{"leisure":"marina"}],
+["n2658821953",53.816766,-105.369188,{"leisure":"marina"}],
+["n2658822091",53.819275,-105.392825,{"leisure":"marina"}],
+["n2658822115",53.819637,-105.403622,{"leisure":"marina"}],
+["n11002078459",53.980155,-106.173412,{"leisure":"marina","name":"Hanging Heart Lakes Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n12887243169",53.9131,-106.922476,{"leisure":"marina","name":"Pickrel Point Marina"}],
+["n12887250337",53.911682,-106.921955,{"leisure":"marina","name":"Pickrel Point Campground Marina"}],
+["n12891956237",53.858579,-106.9069,{"leisure":"marina"}],
+["n12892027097",53.872601,-106.931415,{"leisure":"marina"}],
+["w233448492",53.920953,-106.962874,{"seamark:type":"anchorage"}],
+["w233448493",53.920891,-106.963068,{"seamark:type":"anchorage"}],
+["w233448494",53.92098,-106.962765,{"seamark:type":"anchorage"}],
+["w233448495",53.920922,-106.962974,{"seamark:type":"anchorage"}],
+["w233448496",53.920928,-106.962937,{"seamark:type":"anchorage"}],
+["w233448497",53.920881,-106.962769,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w259016865",53.927311,-106.972103,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w912725920",53.766013,-105.214203,{"leisure":"marina","name":"Candle Lake Golf Resort Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w912725925",53.769839,-105.226057,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1050674237",51.263109,-106.883811,{"intermittent":"no","lock":"yes","name":"South Saskatchewan River","name:en":"South Saskatchewan River","name:fr":"Rivière Saskatchewan Sud","usage":"spillway","waterway":"canal"}]
+]);

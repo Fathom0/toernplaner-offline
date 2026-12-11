@@ -1,0 +1,14 @@
+window.TP_PLACES_TILE("20_75",[
+["n2524757628",20.513269,75.762255,{"waterway":"lock_gate"}],
+["w1288389159",21.152502,79.659952,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w1288389160",21.152071,79.66022,{"lock":"yes","waterway":"canal"}],
+["w1288389161",21.152858,79.659778,{"lock":"yes","waterway":"canal"}],
+["w1288389162",21.152079,79.660239,{"lock":"yes","waterway":"canal"}],
+["w1288389163",21.152471,79.660026,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w1288389164",21.152834,79.659731,{"lock":"yes","waterway":"canal"}],
+["w1288389165",21.152066,79.660207,{"lock":"yes","waterway":"canal"}],
+["w1288389166",21.152435,79.659948,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w1288389167",21.152865,79.659793,{"lock":"yes","waterway":"canal"}],
+["w1288389168",21.152091,79.660252,{"lock":"yes","waterway":"canal"}],
+["w1288389169",21.15249,79.660055,{"lock":"yes","tunnel":"culvert","waterway":"canal"}]
+]);

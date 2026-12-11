@@ -1,0 +1,14 @@
+window.TP_PLACES_TILE("-45_165",[
+["n974061506",-44.691427,169.130339,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n9236468275",-44.626689,167.911855,{"ref:linz:hydrographic_id":"264952","seamark:type":"anchorage"}],
+["n9236468276",-44.847303,167.509862,{"ref:linz:hydrographic_id":"325938","seamark:anchorage:category":"unrestricted","seamark:anchorage:status":"recommended","seamark:type":"anchorage"}],
+["n9236468277",-44.869029,167.510215,{"ref:linz:hydrographic_id":"326149","seamark:anchorage:category":"unrestricted","seamark:anchorage:status":"recommended","seamark:type":"anchorage"}],
+["n9236468278",-44.980605,167.393885,{"ref:linz:hydrographic_id":"326698","seamark:anchorage:category":"unrestricted","seamark:anchorage:status":"recommended","seamark:type":"anchorage"}],
+["n9236468420",-44.627753,167.911965,{"ref:linz:hydrographic_id":"265345","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}],
+["n9236468421",-44.625025,167.911039,{"ref:linz:hydrographic_id":"265094","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}],
+["n9236468422",-44.680248,167.925479,{"ref:linz:hydrographic_id":"265712","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}],
+["n9236468423",-44.681079,167.925479,{"ref:linz:hydrographic_id":"265826","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}],
+["n9236468424",-44.681762,167.926219,{"ref:linz:hydrographic_id":"265862","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}],
+["n9236468425",-44.681564,167.927037,{"ref:linz:hydrographic_id":"265643","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}],
+["n9236468426",-44.682551,167.917395,{"ref:linz:hydrographic_id":"265635","seamark:mooring:category":"buoy","seamark:mooring:shape":"barrel","seamark:type":"mooring"}]
+]);

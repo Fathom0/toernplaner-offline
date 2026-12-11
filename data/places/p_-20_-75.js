@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("-20_-75",[
+["n874303983",-15.835175,-70.014561,{"harbour":"yes","name":"Puerto Puno"}],
+["n2760930600",-16.228957,-73.699687,{"seamark:type":"anchorage"}],
+["n2760930958",-16.231712,-73.691389,{"seamark:type":"anchorage"}],
+["n2760931089",-16.996276,-72.105109,{"seamark:type":"anchorage"}],
+["n2760931565",-17.641779,-71.348164,{"seamark:type":"anchorage"}],
+["n5628751423",-15.835968,-70.015193,{"waterway":"fuel"}],
+["n7214328082",-16.995536,-72.107091,{"harbour":"yes","name":"Matarani","operator":"TISUR","seamark:type":"harbour"}],
+["n7804791374",-18.444444,-70.364722,{"name":"Fondeadero \"I\"","seamark:name":"Fondeadero I","seamark:type":"anchorage"}],
+["n7804791375",-18.447778,-70.356667,{"name":"Fondeadero \"H\"","seamark:name":"Fondeadero H","seamark:type":"anchorage"}],
+["n7804791376",-18.45,-70.345278,{"name":"Fondeadero \"G\"","seamark:name":"Fondeadero G","seamark:type":"anchorage"}],
+["n7804791377",-18.489167,-70.367222,{"name":"Fondeadero \"F\"","seamark:name":"Fondeadero F","seamark:type":"anchorage"}],
+["n7804791378",-18.483611,-70.358333,{"name":"Fondeadero \"E\"","seamark:name":"Fondeadero E","seamark:type":"anchorage"}],
+["n7804791379",-18.498056,-70.361944,{"name":"Fondeadero \"D\"","seamark:name":"Fondeadero D","seamark:type":"anchorage"}],
+["n7804791380",-18.491667,-70.3525,{"name":"Fondeadero \"C\"","seamark:name":"Fondeadero C","seamark:type":"anchorage"}],
+["n7804791381",-18.482222,-70.348333,{"name":"Fondeadero \"B\"","seamark:name":"Fondeadero B","seamark:type":"anchorage"}],
+["n7804791382",-18.473056,-70.343333,{"name":"Fondeadero \"A\"","seamark:name":"Fondeadero A","seamark:type":"anchorage"}],
+["w83822645",-18.473776,-70.322006,{"addr:housenumber":"389","addr:street":"Máximo Lira","industrial":"port","landuse":"industrial","name":"Puerto de Arica","phone":"(+56-58) 2257875;2252780","seamark:type":"harbour","wikidata":"Q538646"}],
+["w402588007",-18.480397,-70.329757,{"leisure":"marina","name":"Club de Yates de Arica","seamark:harbour:category":"marina","seamark:type":"harbour"}]
+]);

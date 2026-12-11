@@ -1,0 +1,10 @@
+window.TP_PLACES_TILE("-20_-10",[
+["n3627345006",-15.924695,-5.724902,{"seamark:mooring:category":"buoy","seamark:mooring:shape":"can","seamark:type":"mooring"}],
+["n3627346820",-15.919545,-5.718842,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n3627346821",-15.920282,-5.721291,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n3627346822",-15.92268,-5.722431,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n3627359602",-15.919421,-5.720261,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n3627359603",-15.920218,-5.72279,{"seamark:type":"anchorage"}],
+["n3627359604",-15.921151,-5.722096,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n3627359605",-15.921383,-5.718854,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}]
+]);

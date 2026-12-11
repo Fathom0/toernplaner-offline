@@ -1,0 +1,23 @@
+window.TP_PLACES_TILE("40_125",[
+["n241729395",41.774104,129.79686,{"leisure":"marina"}],
+["n1204520077",41.771137,129.781815,{"int_name":"Chongjin Shipyard","seamark:harbour:category":"fishing","seamark:type":"harbour"}],
+["n1746021823",41.322066,129.773698,{"harbour":"yes","military":"naval_base","name":"Puam-Dong navy base"}],
+["n2251212415",40.110622,128.442428,{"leisure":"marina"}],
+["n2420687694",40.205852,128.650185,{"harbour":"yes","military":"naval_base","name":"Ch'aho-nodongjagu Navy Base","name:en":"Ch'aho-nodongjagu Navy Base"}],
+["n3389002511",44.566248,129.618993,{"leisure":"marina","name":"江滨码头","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n5169140268",40.257998,128.63886,{"leisure":"marina"}],
+["n5169216751",40.25826,128.634359,{"leisure":"marina"}],
+["n5174395489",40.310532,128.667047,{"leisure":"marina"}],
+["n5179832391",41.622344,129.682462,{"leisure":"marina"}],
+["n5186659091",40.818159,129.546935,{"leisure":"marina"}],
+["n5186659560",40.811694,129.535871,{"leisure":"marina"}],
+["n5187915714",40.816876,129.547944,{"leisure":"marina"}],
+["n5188263093",40.840754,129.582233,{"leisure":"marina"}],
+["n5193013648",40.839573,129.590137,{"leisure":"marina"}],
+["n5193013953",40.841194,129.595829,{"leisure":"marina"}],
+["n5266279962",41.988057,129.97438,{"leisure":"marina"}],
+["n6283151751",42.34709,127.038675,{"leisure":"marina"}],
+["n11865522190",44.039339,128.929847,{"leisure":"marina","name":"山庄码头站售票站码头","name:en":"Jingpo Villa Wharf"}],
+["w222206524",40.58386,129.162546,{"leisure":"marina"}],
+["w1435865681",43.475139,128.330111,{"intermittent":"no","lock":"yes","name":"沙河灌区干渠","usage":"irrigation","waterway":"canal"}]
+]);

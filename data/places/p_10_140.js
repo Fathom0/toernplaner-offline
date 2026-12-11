@@ -1,0 +1,23 @@
+window.TP_PLACES_TILE("10_140",[
+["n11834097363",13.427618,144.669075,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834097364",13.427527,144.670902,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834097365",13.428302,144.672333,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834097366",13.429482,144.673174,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834097367",13.429593,144.671377,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834097368",13.430623,144.670417,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188269",13.430994,144.672585,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188270",13.431143,144.674155,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188271",13.433036,144.674417,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188272",13.432742,144.672996,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188273",13.432617,144.670986,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188274",13.434432,144.671135,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188275",13.434389,144.673259,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188276",13.435424,144.674244,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188277",13.435453,144.668892,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n11834188278",13.435444,144.668476,{"seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["w883901264",13.43911,144.655458,{"leisure":"marina","name":"Sumay Cove Marina","operator":"Navy Morale Welfare and Recreation","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://nbg.militarymwrguam.com/programs/3dae82f5-73c2-4efb-9845-552d71ea5ef9"}],
+["w1243458845",13.477813,144.750262,{"leisure":"marina","name":"Gregorio D. Perez Marina","operator":"Port Authority of Guam","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.portofguam.com/about-us/maritime-operation/facilities-and-services/marinas"}],
+["w1248813611",13.460545,144.684367,{"leisure":"marina","name":"Aqua World Marina","operator":"Port Authority of Guam","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.portofguam.com/about-us/maritime-operation/facilities-and-services/marinas"}],
+["w1248813638",13.460545,144.682478,{"capacity":"52","description":"Safe harbor for small craft in the event of storms and long-term moorage for vessels unable to berth at Agat Small \nBoat Marina or Gregorio D. Perez Marina.","leisure":"marina","name":"Harbor of Refuge","operator":"Port Authority of Guam","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.portofguam.com/about-us/maritime-operation/facilities-and-services/marinas"}],
+["w1249056009",13.453921,144.67288,{"leisure":"marina","name":"Marianas Yacht Club","operator":"Marianas Yacht Club","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.marianasyachtclub.org/content.aspx?page_id=0&club_id=331521"}]
+]);

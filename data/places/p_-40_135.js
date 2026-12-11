@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("-40_135",[
+["n1940961513",-35.718715,137.934562,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n2757744902",-35.924383,137.308503,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n4376968098",-35.514548,138.801087,{"leisure":"marina","name":"Hindmarsh Island Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7106450908",-37.161981,139.751356,{"brand":"Tasco","fuel:diesel":"yes","waterway":"fuel"}],
+["n7106575930",-37.162351,139.75045,{"leisure":"marina","name":"Lake Butler Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7387727538",-35.510216,138.784279,{"fee":"yes","leisure":"marina","name":"Goolwa Regatta Yacht Club Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w69525516",-35.320377,139.387245,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w70096888",-35.134616,139.303229,{"leisure":"marina","natural":"water","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w202942778",-36.94296,139.699417,{"leisure":"marina","name":"Cape Jaffa Anchorage","natural":"water","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w244796174",-35.193227,139.335967,{"leisure":"marina","natural":"water"}],
+["w245407925",-35.486012,138.907001,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w436501311",-35.493317,138.922278,{"leisure":"marina","name":"Clayton Bay Boat Club","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w606886118",-35.500628,138.242076,{"fee":"yes","leisure":"marina","name":"Wirrina Cove","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w895167249",-36.94272,139.705644,{"leisure":"marina","proposed":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w895168679",-36.940585,139.705196,{"leisure":"marina","proposed":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w895172769",-36.944853,139.691501,{"leisure":"marina","proposed":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1237471094",-35.526574,138.808821,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1237471095",-35.526527,138.808478,{"seamark:type":"gate","waterway":"lock_gate"}]
+]);

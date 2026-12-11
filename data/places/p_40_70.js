@@ -1,0 +1,21 @@
+window.TP_PLACES_TILE("40_70",[
+["n2335219542",41.666722,70.0306,{"leisure":"marina","name":"Президентский причал","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n12025170200",41.622585,70.033602,{"fee":"yes","harbour:category":"marina","leisure":"marina"}],
+["n12531566908",42.244215,70.091802,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n12549237648",42.224806,70.18504,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n12549497845",42.222809,70.206738,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n12552136567",42.217298,70.241578,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n14408540415",40.499377,72.822274,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n14408540416",40.499206,72.822175,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w171900723",43.418804,70.756299,{"waterway":"lock_gate"}],
+["w171900725",43.418793,70.756203,{"waterway":"lock_gate"}],
+["w224511042",40.190763,72.079051,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w229588973",42.85034,74.596223,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w346410561",40.152962,72.094857,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w793600668",41.010358,71.97426,{"intermittent":"no","lock":"yes","waterway":"canal","width":"2"}],
+["w941179882",40.078641,70.787186,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w944274526",41.159964,70.088485,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w971644908",42.853474,74.5972,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w991157442",40.189335,72.079457,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1244815421",43.65543,73.767904,{"name":"Заправка Петройл","seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}]
+]);

@@ -1,0 +1,10 @@
+window.TP_PLACES_TILE("60_-50",[
+["n2566192999",61.994762,-49.672578,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n5005784862",60.912513,-46.061525,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n5005784868",60.910678,-46.050652,{"leisure":"marina","name":"Narsaq","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n5548446384",60.460921,-45.566674,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n12737090366",60.758879,-45.53678,{"leisure":"marina"}],
+["n14144987141",64.443785,-49.895303,{"description":"Havn","harbour":"yes","name":"Umiiviit"}],
+["w1303326148",61.177851,-45.430168,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1303326858",61.178165,-45.431092,{"seamark:type":"gate","waterway":"lock_gate"}]
+]);
