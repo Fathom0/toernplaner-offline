@@ -1,0 +1,21 @@
+window.TP_PLACES_TILE("70_125",[
+["n9911507908",72.003,129.087333,{"description":"72°00,18' N 129°05,24' E для формирования караванов судов морского терминала мыс Быков","seamark:name":"для формирования караванов","seamark:type":"anchorage"}],
+["n9911509245",71.643276,128.889248,{"seamark:name":"Тикси","seamark:type":"harbour"}],
+["n9911510521",71.638167,129.007,{"description":"71°38,29' N 129°00,42' E","seamark:name":"№ 11","seamark:type":"anchorage"}],
+["n9911510522",71.640333,128.9875,{"description":"71°38,42' N 128°59,25' E","seamark:name":"№ 10","seamark:type":"anchorage"}],
+["n9911510523",71.642833,128.969667,{"description":"71°38,57' N 128°58,18' E","seamark:name":"№ 9","seamark:type":"anchorage"}],
+["n9911510524",71.652,128.9505,{"description":"71°39,12' N 128°57,03' E","seamark:name":"№ 8","seamark:type":"anchorage"}],
+["n9911510525",71.654167,128.925167,{"description":"71°39,25' N 128°55,51' E","seamark:name":"№ 7","seamark:type":"anchorage"}],
+["n9911510526",71.6235,129.091667,{"description":"71°37,41' N 129°05,50' E","seamark:name":"№ 6","seamark:type":"anchorage"}],
+["n9911510527",71.6235,129.072,{"description":"71°37,41' N 129°04,32' E","seamark:name":"№ 5","seamark:type":"anchorage"}],
+["n9911510528",71.635,128.959333,{"description":"71°38,10' N 128°57,56' E","seamark:name":"№ 4","seamark:type":"anchorage"}],
+["n9911510529",71.637167,128.94,{"description":"71°38,23' N 128°56,40' E","seamark:name":"№ 3","seamark:type":"anchorage"}],
+["n9911510530",71.651,128.884333,{"description":"71°39,06' N 128°53,06' E","seamark:name":"№ 2","seamark:type":"anchorage"}],
+["n9911510531",71.642,128.871333,{"description":"71°38,52' N 128°52,28' E","seamark:name":"№ 1","seamark:type":"anchorage"}],
+["w1081383599",71.616917,128.969833,{"seamark:name":"Район № 6","seamark:type":"anchorage"}],
+["w1081383600",71.6615,129.071333,{"seamark:name":"Район № 5","seamark:type":"anchorage"}],
+["w1081383601",71.654,129.176,{"seamark:name":"Район № 4","seamark:type":"anchorage"}],
+["w1081383602",71.646333,128.966083,{"seamark:name":"Район № 3","seamark:type":"anchorage"}],
+["w1081383603",71.66,128.978417,{"seamark:name":"Район № 2","seamark:type":"anchorage"}],
+["w1081383604",71.664583,128.929833,{"seamark:name":"Район № 1","seamark:type":"anchorage"}]
+]);

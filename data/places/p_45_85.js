@@ -1,0 +1,9 @@
+window.TP_PLACES_TILE("45_85",[
+["n5813997986",48.721847,87.028467,{"leisure":"marina"}],
+["n5813998037",48.895026,87.147858,{"leisure":"marina"}],
+["n6724068638",47.903496,87.204359,{"name":"拱坝表孔泄洪道","seamark:type":"gate","waterway":"lock_gate"}],
+["n6724068640",47.904437,87.204178,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n6724068656",47.904849,87.20787,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n10115338065",49.903314,88.970857,{"waterway":"lock_gate"}],
+["n10116093882",49.807946,89.105454,{"waterway":"lock_gate"}]
+]);

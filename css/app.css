@@ -301,8 +301,11 @@ dialog { color: var(--text); }
 .tbl.watch td:first-child { white-space: nowrap; }
 .hz-warn { cursor: pointer; text-decoration: underline dotted; }
 .hz-warn.block { color: var(--danger); font-weight: 600; }
+.hz-warn.ok { color: var(--ok, #2e7d32); }
 .dep-fixed { white-space: nowrap; }
 .dep-list .tp-wx-dep li { grid-template-columns: auto 1fr auto; }
 .dep-list .tp-wx-dep li > .btn { grid-column: 3; grid-row: 1 / span 3; align-self: center; }
 .dep-list .tp-wx-dep li > span:not(.tp-wx-dep-score) { grid-column: 2; }
 .lock-chip { white-space: nowrap; }
+
+.clim-chip { white-space: nowrap; color: var(--accent, #1e6fb8); }

@@ -1,0 +1,11 @@
+window.TP_PLACES_TILE("60_-150",[
+["n653703637",60.777522,-148.685208,{"harbour":"yes","harbour:information":"Ferry Whittier-Valdez","seamark:harbour:category":"ferry","seamark:type":"harbour"}],
+["n654491617",61.125474,-146.348243,{"addr:city":"Valdez","addr:housenumber":"300 N","addr:postcode":"99686","addr:state":"AK","addr:street":"North Harbor Drive","email":"svonbargen@valdezak.gov","fax":"+1-907-835-2958","harbour":"yes","leisure":"marina","name":"Valdez Small Boat Harbor","operator":"City of Valdez","payment:mastercard":"yes","payment:visa":"yes","phone":"+1-907-835-4981","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.valdezak.gov/146/Harbor"}],
+["n4100673634",60.558449,-145.754089,{"name":"Shoreside Petroleum Fuel Dock","operator":"Shoreside Petroleum","waterway":"fuel"}],
+["n11062488766",61.09245,-146.392822,{"harbour":"yes","name":"Valdez Marine Terminal","port_of_entry":"no","seamark:harbour:category":"tanker","seamark:type":"harbour"}],
+["n11936975585",60.119162,-149.433753,{"name":"Shoreside Petroleum","seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}],
+["w232411518",60.777646,-148.689558,{"addr:city":"Whittier","addr:postcode":"99693","addr:state":"AK","capacity":"360","fee":"yes","leisure":"marina","name":"Whittier Harbor","operator":"City of Whittier","phone":"+1 907-472-2327","power_supply":"yes","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.whittieralaska.gov/whittier-harbor/"}],
+["w408023072",60.545004,-145.766504,{"capacity":"727","fee":"yes","internet_access":"no","leisure":"marina","name":"Cordova Boat Harbor","operator":"City of Cordova","power_supply":"yes","sanitary_dump_station":"yes","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.cityofcordova.net/"}],
+["w532828703",60.777839,-148.699933,{"leisure":"marina","name":"Cliffside Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w860278417",60.118252,-149.435084,{"leisure":"marina","name":"Seward Small Boat Harbor","operator":"City of Seward","seamark:harbour:category":"marina","seamark:type":"harbour"}]
+]);

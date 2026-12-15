@@ -10,13 +10,16 @@
 'use strict';
 (function (TP) {
   const R = TP.routing = {};
-  const MAX_NM = R.MAX_NM = 400;            // längere Strecken bitte mit Zwischenpunkten
+  const MAX_NM = R.MAX_NM = 1500;           // Grobsuche bis ~1,5 sm/Zelle, danach Feinprüfung je Abschnitt; länger bitte mit Zwischenpunkten
   const MAXZ = 14, MINZ = 5;
   const MAX_CELLS = 2500000;                // Rastergröße je Versuch
   const NM_PER_WORLD = 40075016.686 / 1852; // Erdumfang in sm (Äquator)
   const TEMPLATE_URL = 'https://tiles.openfreemap.org/planet';
   const LAYERS = ['water', 'waterway'];
-  R.DEFAULT_ZOOMS = [8, 10, 12, 13];        // Vorab-Download für offline (route() nutzt sonst Eltern-Kacheln)
+  R.DEFAULT_ZOOMS = [5, 6, 8, 10, 12, 13];  // Vorab-Download für offline (route() nutzt sonst Eltern-Kacheln; 5–6 für lange Strecken)
+  // Abstand zur Küste: Zellen näher als der Wunschabstand kosten bis zu (1+COAST_K)-fach – die Route hält sich
+  // dadurch auf offener See frei und in Engstellen/Kanälen in der Mitte (Fahrwasser), statt an der Küste zu kleben.
+  R.DEFAULT_CLEARANCE_NM = 0.5; R.COAST_K = 4; R.MAX_CLR_CELLS = 60;
 
   TP.i18n.add({
     de: {
@@ -29,7 +32,7 @@
       'routing.progRaster': 'Erzeuge Wassermaske …',
       'routing.progSearch': 'Suche Route über Wasser …',
       'routing.progRefine': 'Verfeinere (Zoom {z}) …',
-      'routing.progDone': 'Route gefunden',
+      'routing.progDone': 'Route gefunden', 'routing.progCheck': 'Prüfe Abschnitte {n}/{total} …',
       'routing.dlProgress': 'Wasserdaten: {n}/{total} Kacheln',
     },
     en: {
@@ -42,7 +45,7 @@
       'routing.progRaster': 'Building water mask …',
       'routing.progSearch': 'Searching route over water …',
       'routing.progRefine': 'Refining (zoom {z}) …',
-      'routing.progDone': 'Route found',
+      'routing.progDone': 'Route found', 'routing.progCheck': 'Checking sections {n}/{total} …',
       'routing.dlProgress': 'Water data: {n}/{total} tiles',
     },
   });
@@ -276,9 +279,19 @@
       }
       hi[p] = li; hk[p] = lk; return top;
     };
-    const gx = goal % W, gy = (goal / W) | 0, S2 = Math.SQRT2, K = 3;
+    const gx = goal % W, gy = (goal / W) | 0, S2 = Math.SQRT2, K = R.COAST_K;
+    // mit Fahrwasser sind Schritte günstiger als 1 → Heuristik entsprechend skalieren (sonst wird der günstigere Weg übersehen)
+    // (zulässig ist FACTOR·Oktil); Gewicht höchstens 1,15, damit Umwege übers Fahrwasser bis ~15 % gefunden werden
+    if (G.fw) HW = Math.min(HW, 1.15) * ((TP.fairways && TP.fairways.FACTOR) || 0.7);
     const h = i => { const dx = Math.abs(i % W - gx), dy = Math.abs(((i / W) | 0) - gy); return HW * (dx > dy ? dx + (S2 - 1) * dy : dy + (S2 - 1) * dx); };
-    const mul = i => { const d = dist[i]; if (d >= clrU) return 1; const t = (clrU - d) / clrU; return 1 + K * t * t; };
+    // Fahrwasser (G.fw): günstiger, Küstenaufschlag nur zu einem Viertel (dort ist sicheres Wasser ausgewiesen)
+    const fw = G.fw, FF = (TP.fairways && TP.fairways.FACTOR) || 0.7;
+    const mul = i => {
+      const d = dist[i], inFw = fw && fw[i];
+      if (d >= clrU) return inFw ? FF : 1;
+      const t = (clrU - d) / clrU;
+      return inFw ? FF * (1 + 0.25 * K * t * t) : 1 + K * t * t;
+    };
     g[start] = 0; par[start] = -1; push(start, h(start));
     const h0 = h(start) || 1; let it = 0, bestH = h0;
     const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -325,19 +338,37 @@
   }
 
   /**
-   * Glättung: Zellpfad → wenige Punkte (Zellkoordinaten). Eine Abkürzung ist nur erlaubt, wenn sie
-   * über Wasser führt und nicht (mehr als eine Zelle) näher ans Land kommt als min(Wunschabstand, engste Stelle des Pfads dazwischen).
+   * Sichtlinie pts[i]→pts[j], die dem Landabstand des A*-Pfads folgt: jede Probe muss über Wasser liegen und
+   * mindestens so weit vom Land entfernt sein wie der Pfad an der entsprechenden Stelle (höchstens 1 Zelle weniger,
+   * gedeckelt beim Wunschabstand). So zieht die Glättung die Route nicht wieder an die Küste, nur weil Start
+   * oder Ziel (Hafen) nah am Land liegen.
    */
+  function losFollow(G, cells, pts, i, j, clrU) {
+    const { W, H, mask, dist } = G, p = pts[i], q = pts[j];
+    const dx = q[0] - p[0], dy = q[1] - p[1], n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.35));
+    for (let s = 0; s <= n; s++) {
+      const x = Math.floor(p[0] + dx * s / n), y = Math.floor(p[1] + dy * s / n);
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      const c = y * W + x; if (!mask[c]) return false;
+      const pc = cells[i + Math.round((j - i) * s / n)];
+      if (G.fw && G.fw[pc] && !G.fw[c]) return false;   // Abkürzung darf das Fahrwasser nicht verlassen
+      const d = dist[c]; if (d >= clrU) continue;
+      const ref = Math.min(clrU, dist[pc]);
+      if (d < Math.max(1, ref - 3)) return false;
+    }
+    return true;
+  }
+
+  /** Glättung: Zellpfad → wenige Punkte (Zellkoordinaten); Abkürzungen nur über Wasser und ohne näher ans Land zu rücken als der Pfad */
   function smooth(G, cells, clrU, first, last) {
     const W = G.W, dist = G.dist;
     const pts = cells.map(i => [i % W + 0.5, ((i / W) | 0) + 0.5]);
     if (first) pts[0] = first; if (last) pts[pts.length - 1] = last;
     const out = [pts[0]]; let i = 0;
     while (i < pts.length - 1) {
-      let best = i + 1, minD = Math.min(dist ? dist[cells[i]] : 0, dist ? dist[cells[i + 1]] : 0);
+      let best = i + 1;
       for (let j = i + 1; j < pts.length; j++) {
-        if (dist) minD = Math.min(minD, dist[cells[j]]);
-        if (los(G, pts[i], pts[j], dist ? Math.max(1, Math.min(clrU, minD - 3)) : 0)) best = j;
+        if (dist ? losFollow(G, cells, pts, i, j, clrU) : los(G, pts[i], pts[j], 0)) best = j;
         else if (j - best > 60) break;
       }
       out.push(pts[best]); i = best;
@@ -419,7 +450,7 @@
 
   /** Kern von route() ohne Feinprüfung (opts.minZ: kleinster Datenzoom) */
   async function routeCore(a, b, opts) {
-    const { onProgress, signal } = opts, clearanceNm = opts.clearanceNm ?? 0.05;
+    const { onProgress, signal } = opts, clearanceNm = +opts.clearanceNm > 0 ? +opts.clearanceNm : R.DEFAULT_CLEARANCE_NM;
     const D = TP.nav.rhumb(a, b).dist;
     if (D > MAX_NM) return fail('too-far', 'routing.tooFar', { max: MAX_NM });
     if (D < 1e-4) return { ok: true, path: [{ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }], dist: D };
@@ -441,7 +472,14 @@
       if (G.missing === G.total) { anyMissing = true; return null; }
       if (G.missing) anyMissing = true;
       const cellNm = nmPerUnit(lat) / G.s;
-      const clrU = Math.round(3 * Math.max(1.5, Math.min(10, clearanceNm / cellNm)));
+      if (TP.fairways && TP.fairways.available() && opts.fairways !== false) {
+        const sw = toLL(G, [0, G.H]), ne = toLL(G, [G.W, 0]);
+        try {
+          const feats = await TP.fairways.load({ s: sw.lat, w: sw.lng, n: ne.lat, e: ne.lng });
+          if (feats.length) G.fwCount = TP.fairways.rasterize(G, feats, ll => toCell(G, ll), cellNm);
+        } catch (e) { console.warn('fairways', e); }
+      }
+      const clrU = Math.round(3 * Math.max(1.5, Math.min(R.MAX_CLR_CELLS, clearanceNm / cellNm)));
       const snapR = Math.max(3, Math.min(80, Math.ceil(0.25 / cellNm)));
       prog(base + span * 0.55, TP.t('routing.progSearch'));
       const res = await solveGrid(G, toCell(G, a), toCell(G, b), {
@@ -514,8 +552,19 @@
    */
   const prog1 = opts => { try { opts.onProgress && opts.onProgress(1, TP.t('routing.progDone')); } catch { } };
   R.route = async (a, b, opts = {}) => {
-    const res = await routeCore(a, b, opts);
-    if (!res.ok || opts._noPolish || res.path.length > 41) return res;
+    // Grobsuche bis 85 %, danach Feinprüfung der Abschnitte
+    const report = (f, txt) => { try { opts.onProgress && opts.onProgress(f, txt); } catch { } };
+    const res = await routeCore(a, b, Object.assign({}, opts, { onProgress: (f, txt) => report(f * 0.85, txt) }));
+    if (!res.ok || opts._noPolish || res.path.length > 400) { if (res.ok) prog1(opts); return res; }
+    return polish(res, opts, report, 0.85);
+  };
+
+  /**
+   * Feinprüfung: Abschnitte von res.path, die mit feineren Daten Land schneiden, lokal neu routen.
+   * Auch für Pfade anderer Herkunft (Klimarouting). report(f, text) erhält Fortschritt ab f0.
+   */
+  async function polish(res, opts, report, f0) {
+    report = report || (() => { });
     try {
       // bis zu 3 Durchgänge; neu entstandene Segmente werden im nächsten Durchgang erneut geprüft
       const done = new Set(), key = (p, q) => `${p.lat},${p.lng},${q.lat},${q.lng}`;
@@ -525,9 +574,11 @@
         for (let i = 1; i < path.length; i++) {
           const p = path[i - 1], q = path[i], k = key(p, q);
           let sub = null;
-          if (!done.has(k) && out.length < 120) {
+          if (pass === 0) report(f0 + (1 - f0) * i / path.length, TP.t('routing.progCheck', { n: i, total: path.length - 1 }));
+          if (!done.has(k) && out.length < 600) {
             done.add(k);
-            const zc = pickZoom(padBB(p, q, 0.2), 16, 6);
+            // feinere Daten als die Grobsuche; lange Abschnitte (Fernrouten) mindestens eine Zoomstufe feiner
+            const zc = Math.min(MAXZ, Math.max(pickZoom(padBB(p, q, 0.2), 16, 6), (res.zoom || MINZ) + 1));
             if (zc > res.zoom && await R.legCrossesLand(p, q, { signal: opts.signal, avoid: opts.avoid }) === true)
               sub = await routeCore(p, q, { signal: opts.signal, clearanceNm: opts.clearanceNm, minZ: zc, avoid: opts.avoid });
           }
@@ -538,13 +589,15 @@
         if (!any) break;
       }
       if (opts.signal && opts.signal.aborted) return fail('aborted', 'routing.aborted');
-      if (changed) { prog1(opts); return { ok: true, path, dist: TP.nav.pathLength(path), zoom: res.zoom }; }
+      prog1(opts);
+      if (changed) return { ok: true, path, dist: TP.nav.pathLength(path), zoom: res.zoom };
     } catch (e) {
       if (opts.signal && opts.signal.aborted) return fail('aborted', 'routing.aborted');
       console.warn('routing polish', e);
     }
     return res;
-  };
+  }
+  R.polish = polish;
 
   /**
    * Führt die gerade Strecke a→b über Land? true/false; null = keine Daten.
@@ -615,5 +668,5 @@
   R.clear = async () => { lru.clear(); try { await TP.db.clear('vt'); } catch { } };
 
   /* intern, für Tests */
-  R._ = { lng2n, lat2n, n2lng, n2lat, rasterize, distanceTransform, applyAvoid, astar, smooth, los, snap, solveGrid, buildGrid, pickZoom, tileRange, padBB, toCell, toLL };
+  R._ = { lng2n, lat2n, n2lng, n2lat, rasterize, distanceTransform, applyAvoid, astar, smooth, los, losFollow, snap, solveGrid, buildGrid, pickZoom, tileRange, padBB, toCell, toLL };
 })(window.TP);

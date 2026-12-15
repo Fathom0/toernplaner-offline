@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("-35_15",[
+["n148767495",-33.908766,18.417344,{"lock":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n428421734",-34.191751,18.433702,{"leisure":"marina","mooring":"yes","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n428422214",-34.049481,18.348485,{"leisure":"marina","name":"Hout Bay Yacht Club (HBYC) Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n428444840",-33.908886,18.417071,{"lock":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n518496928",-34.164125,18.859006,{"leisure":"marina","name":"Gordon's Bay Harbour"}],
+["n528298495",-34.151618,18.857135,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n602750025",-34.432715,19.224512,{"leisure":"marina","name":"New Hermanus Harbour"}],
+["n676581845",-33.166731,18.058251,{"seamark:name":"Stofbergsfontein","seamark:type":"anchorage"}],
+["n1065933438",-33.104965,18.032042,{"leisure":"marina","name":"Langebaan Yacht Club"}],
+["n1110861751",-33.905699,18.397875,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n2796764037",-32.783276,18.148281,{"leisure":"marina","name":"Port Owen Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n3559036572",-34.355848,18.495704,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n7282376845",-34.051571,18.347934,{"harbour":"yes","name":"Houtbaai","sagns_id":"80799"}],
+["n11355238870",-34.107525,18.388755,{"name":"Locked Mountain Access Gate","seamark:type":"gate","waterway":"lock_gate"}],
+["w36852804",-33.908664,18.41905,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w42347659",-34.050599,18.346664,{"leisure":"marina","name":"Atlantic Boat Club Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w42347660",-34.049889,18.347957,{"leisure":"marina","name":"Hout Bay Yacht Club Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w190454193",-33.900058,18.413696,{"leisure":"marina","name":"Granger Bay Harbour","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w548955350",-33.919463,18.443599,{"leisure":"marina","name":"Royal Cape Yacht Club","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1541178458",-33.82731,19.820367,{"seamark:type":"gate","waterway":"lock_gate"}]
+]);

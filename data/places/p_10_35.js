@@ -1,0 +1,11 @@
+window.TP_PLACES_TILE("10_35",[
+["n4214506375",11.340618,39.694873,{"leisure":"marina"}],
+["n8574312746",13.297178,38.749137,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w310671524",11.689842,37.346493,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["w1191663305",14.808556,39.806905,{"lock":"yes","waterway":"canal"}],
+["w1536581195",11.596813,37.388111,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["w1536581196",11.597023,37.387428,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["w1536633912",11.600762,37.395192,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["w1536633936",11.649774,37.364684,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["w1536689192",11.645185,37.367808,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}]
+]);

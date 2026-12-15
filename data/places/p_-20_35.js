@@ -1,0 +1,10 @@
+window.TP_PLACES_TILE("-20_35",[
+["n4123601886",-17.880342,36.879719,{"harbour":"yes","seamark:harbour:category":"container","seamark:type":"harbour"}],
+["w559269621",-15.37063,35.59128,{"harbour":"yes","leisure":"marina"}],
+["w559288321",-15.361774,35.57783,{"harbour":"yes","leisure":"marina"}],
+["w559841815",-15.450767,35.654793,{"harbour":"yes","leisure":"marina"}],
+["w559842345",-15.45689,35.669523,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w559843205",-15.467294,35.67869,{"harbour":"yes","leisure":"marina"}],
+["w559844048",-15.474377,35.683087,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w559845615",-15.500751,35.700749,{"harbour":"yes","leisure":"marina"}]
+]);

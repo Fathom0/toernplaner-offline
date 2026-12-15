@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("0_120",[
+["n2372984676",0.508797,123.063239,{"leisure":"marina","name":"Pelabuhan Gorontalo","wikidata":"Q19747116","wikipedia":"id:Pelabuhan Gorontalo"}],
+["n3316006898",0.497412,123.07114,{"leisure":"marina","name":"Dermaga Ferry Penyeberngan"}],
+["n12298990730",0.850009,124.044575,{"waterway":"lock_gate"}],
+["n12298990796",0.849894,124.044488,{"waterway":"lock_gate"}],
+["n12298990807",0.849329,124.046305,{"waterway":"lock_gate"}],
+["n13305685840",0.559223,121.822391,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n14401040770",1.196919,124.585221,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n14418901909",1.72022,124.980525,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:name":"Tanah Putih","seamark:type":"harbour"}],
+["n14418901910",1.681466,124.950201,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:name":"Kulu","seamark:type":"harbour"}],
+["n14418901915",1.601913,124.867799,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:name":"Kima Bajo","seamark:type":"harbour"}],
+["n14418901924",1.600783,124.862454,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:name":"Wori","seamark:type":"harbour"}],
+["n14418901990",1.593363,124.838004,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:name":"Tiwoho","seamark:type":"harbour"}],
+["n14418901991",1.574008,124.807876,{"harbour":"yes","leisure":"marina","seamark:harbour:category":"marina","seamark:name":"Tongkaina","seamark:type":"harbour"}],
+["w131883460",1.596181,124.782519,{"harbour":"yes","highway":"footway","material":"concrete","name":"Public Harbour","surface":"concrete"}],
+["w423775681",1.496515,124.841999,{"addr:full":"LINGKUNGAN 3","harbour":"yes","landuse":"harbour","leisure":"marina","name":"Dermaga Wisata Kalimas","seamark:harbour:category":"marina","seamark:name":"Calaca","seamark:type":"harbour"}],
+["w1429632956",1.199536,124.549761,{"cargo":"passengers;vehicle","harbour":"yes","industrial":"port","landuse":"industrial","name":"Pelabuhan Penyeberangan Amurang","name:en":"Amurang Ferry Port","port":"roro","port:type":"seaport","seamark:harbour:category":"roro","seamark:name":"Pelabuhan Penyeberangan Amurang","seamark:type":"harbour"}],
+["w1527440348",1.037897,120.809581,{"industrial":"port","landuse":"industrial","name":"Pelabuhan Daerah Haji Hayyun","seamark:type":"harbour"}],
+["w1551891000",0.509107,122.353689,{"industrial":"port","landuse":"industrial","name":"Pelabuhan Tilamuta","seamark:type":"harbour"}],
+["w1582526215",1.522607,124.84121,{"industrial":"port","landuse":"industrial","name":"PP Tumumpa","port":"fishing","seamark:harbour:category":"fishing","seamark:name":"PP Tumumpa","seamark:type":"harbour"}],
+["w1582526228",1.201866,124.549296,{"industrial":"port","landuse":"industrial","name":"PP Amurang","port":"fishing","seamark:harbour:category":"fishing","seamark:name":"PP Amurang","seamark:type":"harbour"}]
+]);

@@ -131,9 +131,38 @@
     for (let i = 1; i < r.pts.length; i++) T.ok(RI.los(G, r.pts[i - 1], r.pts[i], 6), 'zu nah am Land');
   });
 
+  T.test('routing: Küstenabstand – Route löst sich von der Küste und fährt in Kanälen mittig', async () => {
+    // Kanal zwischen zwei Küsten (Land y<10 und y>=70), Start und Ziel dicht an der oberen Küste
+    const mk = () => gridFrom(300, 80, (x, y) => y < 10 || y >= 70);
+    const midY = r => { let best = null; for (const p of r.pts) if (!best || Math.abs(p[0] - 150) < Math.abs(best[0] - 150)) best = p; return best[1]; };
+    const near = await RI.solveGrid(mk(), [5, 12], [295, 12], { clrU: 6 });
+    const wide = await RI.solveGrid(mk(), [5, 12], [295, 12], { clrU: 3 * 30 });
+    T.ok(near.ok && wide.ok);
+    T.ok(midY(near) < 16, 'kleiner Abstand: an der Küste (y=' + midY(near).toFixed(1) + ')');
+    T.ok(midY(wide) > 28 && midY(wide) < 52, 'großer Abstand: Richtung Kanalmitte (y=' + midY(wide).toFixed(1) + ')');
+    T.ok(TP.routing.DEFAULT_CLEARANCE_NM >= 0.3, 'Standard-Küstenabstand');
+  });
+
+  T.test('routing: Fahrwasser (G.fw) wird bevorzugt und beim Glätten nicht verlassen', async () => {
+    if (!TP.fairways) return;
+    // offenes Wasser, Fahrwasser als Bogen über y = 10 (Linie), Start/Ziel auf y = 40
+    const mk = () => gridFrom(200, 60, () => false);
+    const G0 = mk(), G1 = mk();
+    const n = TP.fairways.rasterize(G1, [{ id: 'w1', kind: 'r', pts: [[40, 10], [10, 40], [10, 160], [40, 190]] }], ll => [ll.lng, ll.lat], 0.05);
+    T.ok(n > 300 && G1.fw, 'markiert: ' + n);
+    const r0 = await RI.solveGrid(G0, [10.5, 40.5], [190.5, 40.5], { clrU: 3, snapR: 3 });
+    const r1 = await RI.solveGrid(G1, [10.5, 40.5], [190.5, 40.5], { clrU: 3, snapR: 3 });
+    const minY = r => Math.min(...r.pts.map(p => p[1]));
+    T.ok(minY(r0) > 35, 'ohne Fahrwasser gerade: ' + minY(r0).toFixed(1));
+    T.ok(minY(r1) < 15, 'mit Fahrwasser über den Bogen: ' + minY(r1).toFixed(1));
+    // Fläche: Scanline-Füllung
+    const G2 = mk(); TP.fairways.rasterize(G2, [{ id: 'w2', kind: 'f', pts: [[20, 50], [20, 70], [30, 70], [30, 50], [20, 50]] }], ll => [ll.lng, ll.lat], 1);
+    T.ok(G2.fw[25 * 200 + 60] === 1 && G2.fw[35 * 200 + 60] === 0, 'Fläche gefüllt, außen frei');
+  });
+
   T.test('routing: too-far / Projektion / Kachelzählung', async () => {
-    const r = await TP.routing.route({ lat: 43, lng: 5 }, { lat: 36, lng: 15 });
-    T.eq(r.ok, false); T.eq(r.code, 'too-far'); T.ok(r.message && r.message.includes('400'), r.message);
+    const r = await TP.routing.route({ lat: 43, lng: 5 }, { lat: 10, lng: -40 });
+    T.eq(r.ok, false); T.eq(r.code, 'too-far'); T.ok(r.message && r.message.includes('1500'), r.message);
     T.close(RI.n2lat(RI.lat2n(43.5)), 43.5, 1e-9); T.close(RI.n2lng(RI.lng2n(16.4)), 16.4, 1e-9);
     T.eq(TP.routing.estimateTiles([[43, 16, 43.5, 16.5]], [10]), 2 * 3);
     T.ok(TP.routing.estimateTiles([[43, 16, 43.5, 16.5], [43, 16, 43.5, 16.5]]) === TP.routing.estimateTiles([[43, 16, 43.5, 16.5]]), 'Duplikate');
@@ -171,6 +200,16 @@
     return bad;
   };
   window.ROUTING_LOG = [];
+
+  T.test('routing: online Fernroute Split → Piräus (um den Peloponnes, > 400 sm)', async () => {
+    if (!window.TEST_ONLINE) return;
+    const a = { lat: 43.50, lng: 16.44 }, b = { lat: 37.94, lng: 23.64 };
+    const r = await TP.routing.route(a, b);
+    T.ok(r.ok, r.message);
+    T.ok(r.dist > 600 && r.dist < 800, 'Länge ' + Math.round(r.dist));
+    let bad = 0; for (let i = 1; i < r.path.length; i++) if (await TP.routing.legCrossesLand(r.path[i - 1], r.path[i]) === true) bad++;
+    T.eq(bad, 0, 'Abschnitte über Land');
+  });
 
   T.test('routing: online Split → Hvar umfährt Brač', async () => {
     if (!window.TEST_ONLINE) return;

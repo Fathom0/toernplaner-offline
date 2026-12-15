@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("15_80",[
+["n1921987194",15.882872,80.639048,{"designation":"Nizampatnam Harbar","leisure":"marina","name":"Nizampatnam Harbar"}],
+["n3430495002",16.580638,80.351802,{"leisure":"marina","name":"Amaravati Boats"}],
+["n3732746853",16.922578,82.30867,{"name":"Kakinada Port","seamark:type":"harbour"}],
+["n6629440072",17.706522,83.308739,{"leisure":"marina","name":"Naval coastal battery"}],
+["n6700832953",19.993722,84.77828,{"name":"LankaGada Dam Canal Lock Gate","seamark:type":"gate","waterway":"lock_gate"}],
+["n7375355239",18.170894,83.682241,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n7375355270",18.157499,83.683337,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n10169231895",16.468554,82.051746,{"waterway":"lock_gate"}],
+["n10169231898",16.462236,82.046553,{"waterway":"lock_gate"}],
+["w1316525424",16.924762,81.92881,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316525426",16.925296,81.929127,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316525430",16.924756,81.928933,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316525431",16.924752,81.929022,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316525434",16.925591,81.929147,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316749584",16.928755,81.927095,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316749594",16.929267,81.92778,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1316781915",16.92853,81.927204,{"material":"steel","seamark:type":"gate","waterway":"lock_gate"}],
+["w1476368976",16.79255,82.240648,{"seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}]
+]);

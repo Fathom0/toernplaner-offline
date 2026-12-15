@@ -1,0 +1,9 @@
+window.TP_PLACES_TILE("30_75",[
+["n7651420818",33.768318,79.072113,{"leisure":"marina","name":"日姆昌哨港"}],
+["n8887703883",33.48823,79.756637,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13415956756",30.221985,75.702126,{"leisure":"marina","name":"Lake","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w134361596",30.060009,75.931154,{"leisure":"marina","name":"Dhobha"}],
+["w134751042",30.055152,75.930133,{"leisure":"marina","name":"Dhoba"}],
+["w493723410",32.036293,76.84534,{"intermittent":"no","lock":"yes","waterway":"canal"}],
+["w493723412",32.03394,76.846932,{"intermittent":"no","lock":"yes","waterway":"canal"}]
+]);

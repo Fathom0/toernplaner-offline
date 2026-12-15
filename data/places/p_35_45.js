@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("35_45",[
+["n3824803241",35.050622,45.132211,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n4378752392",37.398791,49.415467,{"leisure":"marina","name":"اسکله قایق سواری و ماهیگری سیاه درویشان","name:en":"fishing & remediation site"}],
+["n4536461362",37.272528,49.555225,{"leisure":"marina","name":"اسکله هیات قایقرانی رشت"}],
+["n5200202480",39.019639,48.073826,{"amenity":"fuel","compressed_air":"yes","name":"پمپ بنزین جوانبخت","seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}],
+["n8464357524",35.532028,45.458582,{"addr:city":"سلێمانی","addr:district":"شارۆچکەی ناوەندیی سلێمانی","addr:housenumber":"kani ba","addr:postcode":"00964","addr:province":"پارێزگای سلێمانی","addr:state":"کوردستان","addr:street":"313-94","fuel:octane_98":"yes","name":"shann oil","opening_hours":"Mo-Sa 08:00-18:00","waterway":"fuel"}],
+["n13423331778",37.482248,49.471006,{"harbour":"yes","name":"Bandar-e Anzali","port_of_entry":"yes","seamark:name":"Bandar-e Anzali","seamark:type":"harbour"}],
+["n13423334262",38.407498,48.882551,{"harbour":"yes","name":"Astara","port_of_entry":"yes","seamark:name":"Astara","seamark:type":"harbour"}],
+["n13443769547",37.460096,49.662559,{"leisure":"marina","name":"Caspian small craft port","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13443769548",37.469579,49.643912,{"harbour":"yes","name":"Caspian port","port_of_entry":"yes","seamark:type":"harbour"}],
+["n13444583330",37.447969,49.852919,{"leisure":"marina","name":"Aliabad small craft facilities port","seamark:harbour:category":"marina","seamark:name":"Aliabad small craft facilities port","seamark:type":"harbour"}],
+["n13745147925",35.534624,45.410854,{"fuel:diesel":"yes","name":"Saibcity Fuel Station","operator":"Saib co.","seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}],
+["n14182378678",37.457542,49.489949,{"leisure":"marina","name":"اسکله دریا دلان تالاب انزلی","phone":"09113831553","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w489137244",35.443844,45.569303,{"name":"به نزينخانه ي سه رخيل","waterway":"fuel"}],
+["w524032270",37.272392,49.968379,{"lock":"yes","waterway":"canal"}],
+["w553089331",37.987126,45.059871,{"leisure":"marina"}],
+["w696078080",35.536789,46.141522,{"description":"wharf","leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w831286866",37.272882,49.973247,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w911799256",35.628632,45.499037,{"name":"LPG Petrol Station","waterway":"fuel"}],
+["w967544307",37.276818,46.102701,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1228685680",35.544233,45.396745,{"name":"New ChwarChra Petrol Station","seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}]
+]);

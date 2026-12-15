@@ -1,0 +1,9 @@
+window.TP_PLACES_TILE("55_65",[
+["n519637607",57.154072,65.633305,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n519637659",57.154274,65.636593,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n10971068220",57.143151,65.657003,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n10972631049",57.142007,65.651199,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n10972631053",57.143557,65.649427,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w239895094",57.067341,65.734377,{"leisure":"marina","name":"Рубин","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1422220604",57.240924,65.087478,{"lock":"yes","waterway":"canal"}]
+]);

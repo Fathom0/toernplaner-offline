@@ -1,0 +1,12 @@
+window.TP_PLACES_TILE("-35_170",[
+["n9236937157",-34.428867,173.026291,{"ref:linz:hydrographic_id":"3308820","seamark:type":"anchorage"}],
+["n9236937158",-34.415658,172.969946,{"ref:linz:hydrographic_id":"3307547","seamark:type":"anchorage"}],
+["n9236937159",-34.427386,172.84286,{"ref:linz:hydrographic_id":"3307704","seamark:type":"anchorage"}],
+["n9236937160",-34.167493,172.135538,{"ref:linz:hydrographic_id":"5211826","seamark:type":"anchorage"}],
+["n9236937161",-34.160125,172.125617,{"ref:linz:hydrographic_id":"5210269","seamark:type":"anchorage"}],
+["n9659830521",-34.979658,173.867246,{"ref:linz:hydrographic_id":"4313214","seamark:type":"anchorage"}],
+["w1000692609",-34.986189,173.531412,{"ref:linz:hydrographic_id":"7117931","seamark:anchorage:category":"small_craft_mooring","seamark:type":"anchorage"}],
+["w1000692610",-34.986424,173.537669,{"ref:linz:hydrographic_id":"7118023","seamark:anchorage:category":"small_craft_mooring","seamark:type":"anchorage"}],
+["w1000692629",-34.822235,173.132366,{"ref:linz:hydrographic_id":"7517232","seamark:anchorage:category":"small_craft_mooring","seamark:type":"anchorage"}],
+["w1000692630",-34.815602,173.124579,{"ref:linz:hydrographic_id":"7517231","seamark:anchorage:category":"small_craft_mooring","seamark:type":"anchorage"}]
+]);

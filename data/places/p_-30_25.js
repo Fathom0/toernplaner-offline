@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("-30_25",[
+["n663154784",-27.964597,29.926425,{"leisure":"marina","name":"Newcastle Aquatic Sports Club"}],
+["n1041602305",-26.895948,28.115491,{"leisure":"marina","name":"Manten Marine"}],
+["n1041602362",-26.892646,28.109574,{"leisure":"marina","name":"Anchor Creek Marina"}],
+["n2642335707",-25.754842,27.84798,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335712",-25.754917,27.847766,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335718",-25.754953,27.84802,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335723",-25.755018,27.847806,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335751",-25.755324,27.847568,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335756",-25.755342,27.847467,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335768",-25.755498,27.847604,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n2642335771",-25.755514,27.847504,{"boat":"yes","seamark:type":"gate","waterway":"lock_gate"}],
+["n5399003110",-26.965797,26.731555,{"leisure":"marina","name":"Vaal River Boating Club","sport":"water_ski"}],
+["n6909214636",-25.920436,28.495755,{"material":"metal","name":"Main Gate","seamark:type":"gate","waterway":"lock_gate"}],
+["n9065404480",-25.915931,28.499703,{"material":"metal","name":"Gate 1","seamark:type":"gate","waterway":"lock_gate"}],
+["n9069356736",-25.913459,28.500045,{"material":"metal","name":"Gate 2","seamark:type":"gate","waterway":"lock_gate"}],
+["n10291905598",-26.749782,27.826788,{"waterway":"fuel"}],
+["w294348887",-29.491061,27.915875,{"lock":"yes","name":"Likolobeng","waterway":"river"}],
+["w1174778342",-29.478009,27.962465,{"lock":"yes","name":"Likolobeng","waterway":"stream"}]
+]);

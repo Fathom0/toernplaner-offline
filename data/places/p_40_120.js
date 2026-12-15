@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("40_120",[
+["n1810538670",40.092389,124.369554,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n2392843090",41.763195,122.870337,{"leisure":"marina"}],
+["n5470111137",40.232128,122.08266,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n9180323707",40.925122,121.83302,{"leisure":"marina","name":"苇海迷踪游船码头","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n9180360549",40.892275,121.838257,{"leisure":"marina","name":"卧龙湖码头","name:en":"Wolong Lake Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n13057283901",41.749676,123.456395,{"leisure":"marina","name":"奥体码头浑河游船"}],
+["w722089804",40.019306,120.072006,{"seamark:name":"SZ1-1","seamark:type":"anchorage"}],
+["w828345505",40.197639,121.660556,{"seamark:name":"No.4","seamark:type":"anchorage"}],
+["w828345506",40.352361,121.864028,{"seamark:name":"No.2","seamark:type":"anchorage"}],
+["w833778253",41.17609,123.210171,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1117164613",40.3625,121.965556,{"seamark:name":"No.1","seamark:type":"anchorage"}],
+["w1117168257",40.248472,121.752222,{"seamark:name":"No.5","seamark:type":"anchorage"}],
+["w1189353052",41.283925,121.846346,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1189506867",41.278355,121.958527,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1189615561",40.679501,122.043518,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1189615562",40.679108,122.043216,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1421479201",40.340944,121.544583,{"seamark:name":"Dangerous Goods No.4","seamark:type":"anchorage"}],
+["w1421479202",40.380667,121.570153,{"seamark:name":"No.3","seamark:type":"anchorage"}]
+]);

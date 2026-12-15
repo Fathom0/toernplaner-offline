@@ -1,0 +1,13 @@
+window.TP_PLACES_TILE("5_-60",[
+["n681980674",8.190695,-59.79762,{"leisure":"marina","name":"Kumaka"}],
+["n1987471708",5.796362,-55.16462,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n4013014898",5.796384,-55.165183,{"waterway":"lock_gate"}],
+["n5008611024",5.774702,-55.13255,{"waterway":"lock_gate"}],
+["n5110105279",5.891783,-55.037794,{"waterway":"lock_gate"}],
+["n13999202325",5.773776,-55.345066,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13999202326",5.773914,-55.34576,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1245933688",6.950195,-58.414396,{"intermittent":"no","lock":"yes","usage":"irrigation","waterway":"ditch"}],
+["w1258455278",6.957622,-58.40889,{"lock":"yes","waterway":"canal"}],
+["w1348803656",6.948987,-58.41349,{"intermittent":"no","lock":"yes","tunnel":"culvert","usage":"irrigation","waterway":"ditch"}],
+["w1381109599",7.708479,-59.069828,{"seamark:small_craft_facility:category":"fuel_station","seamark:type":"small_craft_facility","waterway":"fuel"}]
+]);

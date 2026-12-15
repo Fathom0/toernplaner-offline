@@ -1,0 +1,20 @@
+window.TP_PLACES_TILE("-20_145",[
+["n4738967694",-19.159794,146.853962,{"leisure":"marina","name":"Nelly Bay Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4821657552",-16.9214,145.781311,{"leisure":"marina","name":"Marlin Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162644",-16.920689,145.781327,{"leisure":"marina","name":"B Finger","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162645",-16.920138,145.781325,{"leisure":"marina","name":"C Finger","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162646",-16.919711,145.781393,{"leisure":"marina","name":"D Finger","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162647",-16.91909,145.781378,{"leisure":"marina","name":"E Finger","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162648",-16.918391,145.781882,{"leisure":"marina","name":"F Finger","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162649",-16.917759,145.7817,{"leisure":"marina","name":"G Finger","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n4867162650",-16.917844,145.783199,{"leisure":"marina","name":"Marlin Marina-Private Access","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n5528118098",-17.524018,146.033049,{"leisure":"marina","name":"Innisfail Wharf","operator":"Cassowary Coast Regional Council","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w191558266",-16.485782,145.459564,{"leisure":"marina","name":"Port Douglas Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w191558267",-16.48739,145.458368,{"leisure":"marina","name":"Closehaven Marina"}],
+["w487138188",-18.281113,146.046063,{"harbour":"yes","leisure":"marina","name":"Hinchinbrook Harbour","natural":"water","operator":"Sino-Resource Import and Export Co","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w502651532",-19.252893,146.823808,{"leisure":"marina","name":"Breakwater Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w551785630",-16.805137,145.706961,{"addr:postcode":"4879","addr:state":"QLD","addr:street":"Harbour Drive","addr:suburb":"Trinity Park","capacity":"108","fee":"yes","leisure":"marina","name":"Bluewater Marina","natural":"water","power_supply":"yes","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://www.bluewaterliving.com.au/marina-cairns/"}],
+["w684282906",-16.919519,145.782099,{"leisure":"marina","name":"Cairns Marlin Marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w1080956217",-16.975303,145.394495,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w1080956218",-16.975231,145.394472,{"lock":"yes","waterway":"canal"}]
+]);

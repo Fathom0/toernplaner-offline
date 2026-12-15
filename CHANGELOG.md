@@ -3,7 +3,33 @@
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.4.0] – 2026-12-15
+
+### Hinzugefügt
+- **Häfen, Ankerplätze, Bojenfelder, Tankstellen und Schleusen weltweit mitgeliefert** (`data/places`): sofort und ohne Internet auswählbar, auch in der Offline-Suche und der Schleusenprüfung. Geladen werden nur die 5°-Kacheln des sichtbaren Bereichs.
+- Generator `tools/build_places.py` (Geofabrik-Extrakte + osmium) und GitHub-Workflow, der den Bestand monatlich neu erzeugt und committet.
+- Offline-Tab zeigt Umfang und Stand des mitgelieferten Bestands.
+- **Tidenabhängige Tiefe**: flache Stellen der Revierprüfung werden mit dem Wasserstand (Open-Meteo-Gezeitenmodell) zur Durchfahrtszeit bewertet; „ausreichend bei Durchfahrt“, „genug Wasser erst ab …“ (Wartezeit fließt in die Etappenzeit ein) oder „auch mit Gezeit zu flach“.
+- **Weitere Sprachen**: Französisch, Spanisch, Polnisch.
+- **Passat-/Klimarouting für lange Überfahrten**: schnellste Route nach mittlerem Monatswind (NCEP/NOAA-Klimanormal 1991–2020, mitgeliefert) mit Polaren, Kreuzen und Windbeständigkeit; Button „🌬 Passatroute“ an Schlägen ab 250 sm, über 1500 sm automatisch. Anzeige der geschätzten Dauer gegenüber der direkten Linie.
+- Lange Fahrzeiten werden in Tagen angezeigt (z. B. „18 d 19:44 h“).
+- **Fernrouten bis 1500 sm** automatisch über Wasser (vorher 400 sm): Grobsuche auf groben Wasserdaten, danach Feinprüfung aller Abschnitte gegen Land (mit Fortschrittsanzeige). Offline-Download der Routing-Daten enthält dafür zusätzlich die groben Zoomstufen 5–6.
+- **Wunschabstand zur Küste** in den Bootsdaten (Standard 0,5 sm) für die automatische Routenfindung.
+- **Wetterrouting mit aktueller Vorhersage** (Button „⛅ Wetterroute“ an Schlägen ab 30 sm): schnellste Route nach Wind- und Strömungsvorhersage von Open-Meteo (Wind bis 16 Tage, Strömung ~10 Tage, danach Klimamittel); Anzeige des Vorhersageanteils. Vorhersagedaten werden zwischengespeichert.
+- **Meeresströmungen im Klimarouting**: mittlere Oberflächenströmung je Monat (NOAA GODAS 2016–2025, mitgeliefert, `tools/build_currents.py`) – Golfstrom, Kanarenstrom, Äquatorialströme.
+- **Strom in den Fahrzeiten**: Fahrt über Grund aus Fahrt durchs Wasser und Stromkomponente längs Kurs; Zeitgewinn/-verlust am Schlag und in der Etappe, abschaltbar in den Einstellungen.
+- **Brücken-Öffnungszeiten** in der Zeitplanung: muss eine bewegliche Brücke für den Mast öffnen, werden Wartezeit bis zur nächsten Öffnung und Öffnungsdauer eingerechnet (wie bei Schleusen).
+- **Betonnte Fahrwasser und empfohlene Kurse bevorzugen**: OpenSeaMap-Fahrwasser, empfohlene Kurse und Leitlinien werden mitgeliefert (`data/fairways`, gleicher Workflow wie die Orte) und im Routing günstiger bewertet; Abkürzungen beim Glätten verlassen das Fahrwasser nicht.
+
+### Geändert
+- **Routenfindung hält Abstand zur Küste**: statt ~0,05 sm jetzt 0,5 sm Wunschabstand mit stärkerem Aufschlag in Landnähe; in Engstellen fährt die Route mittig. Die Glättung zieht die Route nicht mehr an die Küste zurück, nur weil Start oder Ziel im Hafen liegen (Testrouten: Anteil < 0,2 sm vor Land z. B. Trogir–Split 63 % → 15 %, Split–Hvar 19 % → 4 %).
+- Online-Auffrischung über Overpass erst, wenn der mitgelieferte Bestand eines Gebiets älter als 45 Tage ist (vorher bei jedem neuen Gebiet).
+
+### Bekannte Grenzen
+- Passatrouting nutzt Klimamittel (Wind ~1,9°, Strömung 1°-Raster): einzelne Flauten und Stürme sind nicht abgebildet, schmale Ströme (Floridastrom) erscheinen abgeschwächt; die Fahrzeit im Etappenplan bleibt die mit der Planungsgeschwindigkeit, die Klima-/Wetterdauer steht am Schlag.
+- Wetterroute: Vorhersage auf grobem Raster (0,5°–3°, höchstens ~420 Punkte), Wind ohne Böen-/Wellenbegrenzung; Planungshilfe, kein Ersatz für Wetterberichte unterwegs.
+- Strom in den Fahrzeiten: ein Vorhersagewert je Schlag (Schlagmitte zur mittleren Zeit) – bei langen Schlägen mit Gezeitenstrom nur grob.
+- Gezeiten-Tiefe ist eine Schätzung: Wasserstand über dem niedrigsten modellierten Wert der Vorhersage (≈ Seekartennull), nur im Vorhersagezeitraum (etwa 7 Tage) und nur wo das Modell nennenswerte Tide zeigt.
 
 ## [0.3.0] – 2026-12-03
 

@@ -44,7 +44,7 @@
     };
   };
   /** Bootsdaten (m). 0/leer = unbekannt → zugehörige Prüfung entfällt */
-  St.newBoat = () => ({ name: '', length: 12, beam: 4, draft: 1.9, airDraft: 17, depthMargin: 1, tackAngle: 45 });
+  St.newBoat = () => ({ name: '', length: 12, beam: 4, draft: 1.9, airDraft: 17, depthMargin: 1, tackAngle: 45, coastNm: 0.5 });
   /** Wachplan: Wachen à `hours` Stunden zwischen `from` und `to` (nachts) bzw. immer (allDay) */
   St.newWatch = () => ({ hours: 3, perWatch: 2, from: '20:00', to: '08:00', allDay: false });
   St.newMember = name => ({ id: uid(), name: name || '' });

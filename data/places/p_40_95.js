@@ -1,0 +1,17 @@
+window.TP_PLACES_TILE("40_95",[
+["n9739982363",40.20647,96.962697,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9739982364",40.206801,96.962052,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030560",40.185037,96.947209,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030563",40.184989,96.947073,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030575",40.200734,96.957754,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030587",40.20081,96.957707,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030647",40.180345,96.942872,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030648",40.180272,96.942906,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030691",40.180031,96.94062,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740030692",40.179981,96.940661,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740604926",40.164741,96.931263,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740604979",40.164715,96.931128,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740605020",40.229639,96.975842,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740605115",40.264889,96.994331,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n9740605116",40.26487,96.994216,{"seamark:type":"gate","waterway":"lock_gate"}]
+]);

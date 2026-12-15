@@ -46,21 +46,53 @@
     const sig = (wx.tripId === t.id && wx.sig) ? wx.sig : null;
     const r = sig && sig === wpSig(t) ? wx.legs[k] : null;
     if (r && r.tack && r.tack.factor > 1.001 && !leg.motor) { factor = r.tack.factor; notes.push({ type: 'tack', extraNm: leg.dist * (factor - 1) }); }
-    // Schleusen: Durchfahrtszeit + Wartezeit laut Öffnungszeiten
+    // Strömung: Fahrt über Grund = Fahrt durchs Wasser + Stromkomponente längs Kurs (Modellwert zur Schlagmitte)
+    const cf = currentFactor(r, leg);
+    if (cf) { const before = leg.hours * factor; factor *= cf.factor; notes.push({ type: 'current', along: cf.along, deltaMin: Math.round((leg.hours * factor - before) * 60) }); }
+    // Schleusen und zu öffnende Brücken: Durchfahrtszeit + Wartezeit laut Öffnungszeiten (in Fahrtrichtung nacheinander)
     const hz = A.hz && A.hz.result && A.hz.sig === wpSig(t) ? A.hz.result : null;
     if (hz && TP.hazards) {
-      (hz.locks || []).filter(l => l.legIndex === k).forEach(l => {
-        const a = t.waypoints[k], b = t.waypoints[k + 1];
-        const dA = TP.nav.rhumb(a, l).dist, frac = leg.dist > 0 ? Math.min(1, dA / leg.dist) : 0;
-        const arr = new Date(+leg.start + leg.hours * factor * frac * 3600e3);
-        let wait = { waitMin: 0 }; try { wait = TP.hazards.lockWait(l, arr) || wait; } catch { }
-        const pass = +l.passMin || 30;
-        extraMin += pass + (+wait.waitMin || 0);
-        notes.push({ type: 'lock', name: l.name, passMin: pass, waitMin: +wait.waitMin || 0, opensAt: wait.opensAt, unknown: wait.unknown, closed: wait.closed });
+      const a = t.waypoints[k];
+      const stops = (hz.locks || []).filter(l => l.legIndex === k).map(l => ({ kind: 'lock', x: l }))
+        .concat(TP.hazards.bridgeWait ? (hz.issues || []).filter(x => x.type === 'bridge' && x.legIndex === k && x.severity !== 'block' && x.data && x.data.mustOpen).map(x => ({ kind: 'bridge', x })) : [])
+        .map(o => Object.assign(o, { dA: TP.nav.rhumb(a, o.x).dist })).sort((p, q) => p.dA - q.dA);
+      stops.forEach(({ kind, x, dA }) => {
+        const frac = leg.dist > 0 ? Math.min(1, dA / leg.dist) : 0;
+        const arr = new Date(+leg.start + leg.hours * factor * frac * 3600e3 + extraMin * 60e3);
+        if (kind === 'lock') {
+          let wait = { waitMin: 0 }; try { wait = TP.hazards.lockWait(x, arr) || wait; } catch { }
+          const pass = +x.passMin || 30, wm = isFinite(+wait.waitMin) ? +wait.waitMin || 0 : 0;
+          extraMin += pass + wm;
+          notes.push({ type: 'lock', name: x.name, passMin: pass, waitMin: wm, opensAt: wait.opensAt, unknown: wait.unknown, closed: wait.closed });
+        } else {
+          let w = null; try { w = TP.hazards.bridgeWait(x, arr); } catch { }
+          if (!w) return;
+          const wm = isFinite(+w.waitMin) ? +w.waitMin || 0 : 0;
+          extraMin += w.passMin + wm;
+          notes.push({ type: 'bridge', name: x.title, passMin: w.passMin, waitMin: wm, opensAt: w.opensAt, unknown: w.unknown, closed: w.closed });
+        }
       });
     }
-    return factor > 1 || extraMin > 0 ? { factor, extraMin, notes } : null;
+    // Flache Stellen: Wasserstand (Gezeiten) zur Durchfahrtszeit, ggf. auf genug Wasser warten
+    if (hz && A.tideCheck) {
+      (hz.issues || []).filter(x => x.type === 'depth' && x.legIndex === k).forEach(x => {
+        const dA = TP.nav.rhumb(t.waypoints[k], x).dist, frac = leg.dist > 0 ? Math.min(1, dA / leg.dist) : 0;
+        const arr = new Date(+leg.start + leg.hours * factor * frac * 3600e3 + extraMin * 60e3);
+        const r = A.tideCheck(x, arr); if (!r || r.outOfRange) return;
+        if (r.waitMin) extraMin += r.waitMin;
+        notes.push(Object.assign({ type: 'tide', id: x.id, arr }, r));
+      });
+    }
+    return Math.abs(factor - 1) > 1e-3 || extraMin > 0 ? { factor, extraMin, notes } : null;
   };
+  /** Zeitfaktor durch Strom längs Kurs → {factor, along} | null (abgeschaltet, kein Strom, < 0,1 kn) */
+  function currentFactor(r, leg) {
+    if (S.settings.currentEta === false || !r || !r.current || !(leg.speed > 0)) return null;
+    const along = +r.current.along; if (!isFinite(along) || Math.abs(along) < 0.1) return null;
+    const sog = Math.max(leg.speed * 0.25, leg.speed + along);   // gegen sehr starken Strom: höchstens Faktor 4
+    return { factor: leg.speed / sog, along };
+  }
+  A.currentFactor = currentFactor;
 
   const upwindAngle = () => S.settings.upwindAngle || 45;
   const isUpwind = r => r && r.wind && r.twa != null && r.twa < upwindAngle();
@@ -189,6 +221,7 @@
     if (ia < 0 || ib < 0 || ib <= ia) return;
     const a = t.waypoints[ia], b = t.waypoints[ib];
     const hadAutos = ib - ia > 1;
+    if (extra.climate) return doClimateRoute(t, ia, ib, extra.forecast);
     const crosses = await TP.routing.legCrossesLand(a, b);
     if (crosses === null) { toast(TP.t('route.noData')); return; }
     if (!crosses && !force) {
@@ -198,7 +231,7 @@
     }
     const busy = A.busy(TP.t('route.computing'));
     let res;
-    try { res = await TP.routing.route(a, b, { boat: boatOf(t), avoid: extra.avoid || [], signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('route.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`) }); }
+    try { res = await TP.routing.route(a, b, { boat: boatOf(t), clearanceNm: +boatOf(t).coastNm || undefined, avoid: extra.avoid || [], signal: busy.signal, onProgress: (f, txt) => busy.update(`${TP.t('route.computing')} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`) }); }
     catch (e) { res = { ok: false, code: 'error', message: e.message }; }
     finally { busy.done(); }
     const t2 = St.active(); if (!t2 || t2.id !== t.id) return;
@@ -207,9 +240,13 @@
     if (res.ok) {
       const inner = res.path.slice(1, -1).map(p => St.newWaypoint(p, { auto: true }));
       t2.waypoints.splice(ja + 1, jb - ja - 1, ...inner);
+      delete t2.waypoints[ja + 1 + inner.length].clim;
       A.landLegs.delete(idA + '>' + idB);
       A.changed();
       toast(TP.t('route.found', { n: inner.length, d: fmtNum(res.dist) }));
+    } else if (res.code === 'too-far' && TP.climate && !extra.avoid) {
+      // länger als das Küstenrouting erlaubt → Überfahrt mit Klimawind routen
+      return doClimateRoute(t2, ja, jb);
     } else if (res.code !== 'aborted' && extra.avoid && extra.avoid.length) {
       // Umfahrung von Hindernissen gescheitert: bisherige Route behalten, Hindernisse bleiben markiert
       A.dialog({ title: TP.t('hzui.noDetourTitle'), cancel: null, body: `<p>${TP.t('hzui.noDetour')}</p><p class="small muted">${esc(res.message || '')}</p>` });
@@ -220,6 +257,43 @@
       A.dialog({ title: TP.t('route.failTitle'), cancel: null, body: `<p>${esc(res.message || TP.t('route.fail'))}</p><p class="small muted">${TP.t('route.failHint')}</p>` });
     }
   }
+  /** Lange Überfahrt: schnellste Route nach mittlerem Monatswind (Passat), ab geplanter Abfahrtszeit des Schlags */
+  async function doClimateRoute(t, ia, ib, forecast = false) {
+    if (!TP.climate || (forecast && !TP.wxroute)) return;
+    const idA = t.waypoints[ia].id, idB = t.waypoints[ib].id;
+    const c = baseTrip(t), leg = c.legs[ia];
+    const label = TP.t(forecast ? 'wxr.computing' : 'clim.computing');
+    const busy = A.busy(label);
+    let res;
+    try {
+      res = await (forecast ? TP.wxroute : TP.climate).route(t.waypoints[ia], t.waypoints[ib], {
+        start: leg && leg.start, speed: (leg && leg.speed) || t.speed || 6, tackAngle: +boatOf(t).tackAngle || 45, clearanceNm: +boatOf(t).coastNm || undefined,
+        currents: S.settings.currentEta !== false,
+        signal: busy.signal, onProgress: (f, txt) => busy.update(`${label} ${Math.round(f * 100)} %${txt ? ' · ' + txt : ''}`),
+      });
+    } catch (e) { res = { ok: false, code: 'error', message: e.message }; }
+    finally { busy.done(); }
+    const t2 = St.active(); if (!t2 || t2.id !== t.id) return;
+    const ja = t2.waypoints.findIndex(w => w.id === idA), jb = t2.waypoints.findIndex(w => w.id === idB);
+    if (ja < 0 || jb < 0) return;
+    if (!res.ok) { if (res.code !== 'aborted') A.dialog({ title: TP.t('route.failTitle'), cancel: null, body: `<p>${esc(res.message || TP.t('route.fail'))}</p>` }); return; }
+    const inner = res.path.slice(1, -1).map(p => St.newWaypoint(p, { auto: true }));
+    t2.waypoints.splice(ja + 1, jb - ja - 1, ...inner);
+    const days = h => fmtNum(h / 24, 1);
+    t2.waypoints[ja + 1 + inner.length].clim = {
+      month: leg && leg.start ? new Date(leg.start).getMonth() : new Date().getMonth(),
+      days: +(res.hours / 24).toFixed(1), directDays: +(res.direct.hours / 24).toFixed(1),
+      wind: +res.stats.avgWind.toFixed(1), up: Math.round(res.stats.upwindPct),
+      cur: +(res.stats.avgCurrent || 0).toFixed(2),
+    };
+    if (res.forecast) Object.assign(t2.waypoints[ja + 1 + inner.length].clim, { fc: true, fcPct: res.forecastPct, at: Date.now() });
+    A.landLegs.delete(idA + '>' + idB);
+    A.changed();
+    toast(TP.t(res.forecast ? 'wxr.found' : 'clim.found', { d: fmtNum(res.dist, 0), days: days(res.hours), h: fmtDur(res.hours), direct: days(res.direct.hours), directH: fmtDur(res.direct.hours), pct: res.forecastPct }));
+  }
+  A.climateRoute = (idA, idB) => autoRouteSegment(idA, idB, true, { climate: true });
+  A.forecastRoute = (idA, idB) => autoRouteSegment(idA, idB, true, { climate: true, forecast: true });
+
   function autoRouteAround(id) {
     const t = St.active(); if (!t) return;
     const users = t.waypoints.filter(isUser), k = users.findIndex(w => w.id === id);
@@ -299,10 +373,13 @@
       if (s.darkArrival) warns.push(`🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}`);
       const upLegs = []; for (let k = s.from; k < s.to; k++) if (isUpwind(wx.legs[k])) upLegs.push(k);
       if (upLegs.length) warns.push(`⛵ ${TP.t('wx.upwindStage', { n: upLegs.length })}`);
-      let tackNm = 0, lockMin = 0, nLocks = 0;
-      for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tackNm += n.extraNm; if (n.type === 'lock') { lockMin += n.passMin + n.waitMin; nLocks++; } });
+      let tackNm = 0, lockMin = 0, nLocks = 0, tideMin = 0, brMin = 0, nBr = 0, curMin = 0;
+      for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tackNm += n.extraNm; if (n.type === 'lock') { lockMin += n.passMin + n.waitMin; nLocks++; } if (n.type === 'tide') tideMin += n.waitMin || 0; if (n.type === 'bridge') { brMin += n.passMin + n.waitMin; nBr++; } if (n.type === 'current') curMin += n.deltaMin; });
       if (tackNm >= 0.1) warns.push(`↯ ${TP.t('dep.tackStage', { nm: fmtNum(tackNm) })}`);
       if (nLocks) warns.push(`🔒 ${TP.t('hzui.locksStage', { n: nLocks, t: fmtDur(lockMin / 60) })}`);
+      if (Math.abs(curMin) >= 10) warns.push(`≋ ${TP.t(curMin > 0 ? 'cur.stageLoss' : 'cur.stageGain', { t: fmtDur(Math.abs(curMin) / 60) })}`);
+      if (nBr) warns.push(`🌉 ${TP.t('hzui.bridgesStage', { n: nBr, t: fmtDur(brMin / 60) })}`);
+      if (tideMin) warns.push(`〰 ${TP.t('hzui.tideStage', { t: fmtDur(tideMin / 60) })}`);
       if (A.hazardWarnings) warns.push(...A.hazardWarnings(t, s.from, s.to));
       for (let k = s.from; k < s.to; k++) if (A.landLegs.has(w[k].id + '>' + w[k + 1].id)) { warns.push(`⚠ ${TP.t('route.overLand')}`); break; }
       const sun = s.sun.end.sunset ? `☀ ${fmtTime(s.sun.start.sunrise)} – ${fmtTime(s.sun.end.sunset)}` : '';
@@ -394,10 +471,18 @@
         if (wind) extra += ` · <span class="wind-chip" title="${TP.t('wx.gusts')} ${fmtNum(wind.gust || 0, 0)} kn"><i style="transform:rotate(${wind.dir + 180}deg)">↑</i>${fmtNum(wind.speed, 0)} kn</span>`;
         if (cur && Math.abs(cur.along) >= 0.2) extra += ` · ${TP.t('wx.current')} ${cur.along > 0 ? '+' : ''}${fmtNum(cur.along)} kn`;
         if (up) extra += ` · <b class="upwind">${TP.t('wx.upwind')}</b>`;
-        let tk = 0; const lk = [];
-        for (let k = i; k < j; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tk += n.extraNm; if (n.type === 'lock') lk.push(n); });
+        let tk = 0, curD = 0, curA = 0, curN = 0; const lk = [];
+        for (let k = i; k < j; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => { if (n.type === 'tack') tk += n.extraNm; if (n.type === 'lock' || n.type === 'bridge' || (n.type === 'tide' && n.waitMin)) lk.push(n); if (n.type === 'current') { curD += n.deltaMin; curA += n.along * c.legs[k].dist; curN += c.legs[k].dist; } });
+        if (Math.abs(curD) >= 1) lk.unshift({ type: 'current', deltaMin: curD, along: curN ? curA / curN : 0 });
         if (tk >= 0.1) extra += ` · <span title="${TP.t('dep.tackHint')}">↯ +${nm(tk)}</span>`;
-        lk.forEach(n => { extra += ` · <span class="lock-chip" title="${esc(n.name || '')}">🔒 ${fmtDur((n.passMin + n.waitMin) / 60)}${n.waitMin ? ` (${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)})` : ''}${n.unknown ? '?' : ''}</span>`; });
+        lk.forEach(n => { if (n.type === 'current') { extra += ` · <span class="lock-chip" title="${esc(TP.t(n.deltaMin > 0 ? 'cur.stageLoss' : 'cur.stageGain', { t: fmtDur(Math.abs(n.deltaMin) / 60) }))}">≋ ${n.deltaMin > 0 ? '+' : '−'}${fmtDur(Math.abs(n.deltaMin) / 60)}</span>`; return; } if (n.type === 'tide') { extra += ` · <span class="lock-chip" title="${esc(TP.t('hzui.tideWait', { t: fmtTime(n.from), w: fmtDur(n.waitMin / 60) }))}">〰 ${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)}</span>`; return; } extra += ` · <span class="lock-chip" title="${esc(n.name || '')}${n.opensAt ? ' – ' + esc(TP.t('hzui.opensAt', { t: fmtTime(n.opensAt) })) : ''}">${n.type === 'bridge' ? '🌉' : '🔒'} ${fmtDur((n.passMin + n.waitMin) / 60)}${n.waitMin ? ` (${TP.t('hzui.wait')} ${fmtDur(n.waitMin / 60)})` : ''}${n.unknown ? '?' : ''}</span>`; });
+        const cl = w[j].clim;
+        if (cl && cl.fc) extra += ` · <span class="clim-chip" title="${esc(TP.t('wxr.hint', { pct: cl.fcPct, t: fmtDate(new Date(cl.at)) }))}">⛅ ${TP.t('wxr.chip', { w: fmtNum(cl.wind, 0), up: cl.up, h: fmtDur(cl.days * 24), direct: fmtDur(cl.directDays * 24), pct: cl.fcPct })}</span>`;
+        else if (cl) extra += ` · <span class="clim-chip" title="${esc(TP.t('clim.hint'))}">🌬 ${TP.t('clim.chip', { w: fmtNum(cl.wind, 0), up: cl.up, days: fmtNum(cl.days, 1), direct: fmtNum(cl.directDays, 1) })}</span>`;
+        const legStart = c.legs[i] && c.legs[i].start;
+        if (TP.wxroute && dist >= TP.wxroute.MIN_NM && legStart && +legStart < Date.now() + (TP.wxroute.HORIZON_H - 12) * 3600e3 && +legStart > Date.now() - 24 * 3600e3)
+          extra += ` <button class="btn sm" data-a="fcRoute" data-i="${i}" data-j="${j}" title="${esc(TP.t('wxr.btnTitle'))}">⛅ ${TP.t(cl && cl.fc ? 'wxr.again' : 'wxr.btn')}</button>`;
+        if (TP.climate && dist >= 250) extra += ` <button class="btn sm" data-a="climRoute" data-i="${i}" data-j="${j}" title="${esc(TP.t('clim.btnTitle'))}">🌬 ${TP.t(cl && !cl.fc ? 'clim.again' : 'clim.btn')}</button>`;
         if (land) extra += ` · <b class="upwind">⚠ ${TP.t('route.overLand')}</b> <button class="btn sm" data-a="reroute" data-i="${i}" data-j="${j}">${TP.t('route.retry')}</button>`;
         h += `<div class="leg"><span>${nm(dist)} · ${single ? fmtDeg(c.legs[i].brg) : TP.t('route.via', { n: j - i - 1 })} · ${fmtDur(hours)}${extra}</span></div>`;
       }
@@ -457,7 +542,9 @@
         if (prev && next && S.settings.autoRoute !== false) autoRouteSegment(prev.id, next.id);
         break;
       }
-      case 'clearAuto': w.splice(+b.dataset.i, +b.dataset.j - +b.dataset.i); A.changed(); break;
+      case 'clearAuto': { const n = w[+b.dataset.j]; if (n) delete n.clim; w.splice(+b.dataset.i, +b.dataset.j - +b.dataset.i); A.changed(); break; }
+      case 'climRoute': A.climateRoute(w[+b.dataset.i].id, w[+b.dataset.j].id); break;
+      case 'fcRoute': A.forecastRoute(w[+b.dataset.i].id, w[+b.dataset.j].id); break;
       case 'reroute': autoRouteSegment(w[+b.dataset.i].id, w[+b.dataset.j].id, true); break;
       case 'addAlt': startAltPick(b.dataset.wp); toast(TP.t('alt.banner')); break;
       case 'delAlt': { const p = w.find(x => x.id === b.dataset.wp); p.alternatives = p.alternatives.filter(x => x.id !== b.dataset.alt); A.changed(); break; }
@@ -584,9 +671,9 @@ ${rtepts}
       }
       const hzTxt = (A.hz && A.hz.result && A.hz.sig === wpSig(t) ? (A.hz.result.issues || []) : []).filter(x => x.legIndex >= s.from && x.legIndex < s.to && x.type !== 'lock' && x.severity !== 'info').map(x => `${x.severity === 'block' ? '⛔' : '⚠'} ${esc(x.title)}`);
       const notes = []; for (let k = s.from; k < s.to; k++) (c.legs[k] && c.legs[k].notes || []).forEach(n => notes.push(n));
-      const tk = notes.filter(n => n.type === 'tack').reduce((a, n) => a + n.extraNm, 0), lk = notes.filter(n => n.type === 'lock');
+      const tk = notes.filter(n => n.type === 'tack').reduce((a, n) => a + n.extraNm, 0), lk = notes.filter(n => n.type === 'lock' || n.type === 'bridge');
       const warn = [s.darkArrival ? `🌙 ${TP.t('sun.darkArr', { t: fmtTime(s.sun.end.sunset) })}` : '', s.darkDeparture ? `🌙 ${TP.t('sun.darkDep', { t: fmtTime(s.sun.start.sunrise) })}` : '',
-        tk >= 0.1 ? `↯ ${TP.t('dep.tackStage', { nm: fmtNum(tk) })}` : '', ...lk.map(n => `🔒 ${esc(n.name || '')} ${fmtDur((n.passMin + n.waitMin) / 60)}`), ...hzTxt].filter(Boolean).join(' · ');
+        tk >= 0.1 ? `↯ ${TP.t('dep.tackStage', { nm: fmtNum(tk) })}` : '', ...lk.map(n => `${n.type === 'bridge' ? '🌉' : '🔒'} ${esc(n.name || '')} ${fmtDur((n.passMin + n.waitMin) / 60)}`), ...notes.filter(n => n.type === 'tide' && n.waitMin).map(n => `〰 ${esc(TP.t('hzui.tideWait', { t: fmtTime(n.from), w: fmtDur(n.waitMin / 60) }))}`), ...hzTxt].filter(Boolean).join(' · ');
       return `<section class="stage"><h2>${TP.t('trip.day')} ${si + 1} – ${fmtDate(s.etd)}: ${esc(w[s.from].name || 'WP ' + nums[s.from])} → ${esc(w[s.to].name || 'WP ' + nums[s.to])}</h2>
         <p>${nm(s.dist)} · ${fmtDur(s.hours)} · ${TP.t('trip.dep')} ${fmtTime(s.etd)} · ${TP.t('trip.arr')} ${fmtTime(s.eta)} · Ø ${fmtNum(s.speed)} kn${s.motor ? ' · ' + TP.t('wp.motorShort') : ''}${w[s.to].stay ? ` · ${w[s.to].stay} ${TP.t('print.layDays')}` : ''}${s.cost ? ` · ${fmtMoney(s.cost, t.currency)}` : ''}</p>
         ${warn ? `<p class="warn">${warn}</p>` : ''}
@@ -629,6 +716,10 @@ ${rtepts}
       'dep.use': 'Übernehmen', 'dep.set': 'Abfahrt auf {t} gesetzt', 'dep.tackStage': 'Kreuzen: ca. +{nm} sm Mehrweg (in der Zeit berücksichtigt)',
       'dep.tackHint': 'Mehrweg durch Kreuzen gegen den Wind (Wendewinkel aus den Bootsdaten)',
       'hzui.locksStage': '{n} Schleuse(n): ca. {t} inkl. Wartezeit', 'hzui.wait': 'Warten',
+      'hzui.bridgesStage': '{n} Brückenöffnung(en): ca. {t} inkl. Wartezeit', 'hzui.opensAt': 'öffnet {t}',
+      'cur.stageLoss': 'Strom gegenan: ca. {t} länger', 'cur.stageGain': 'Strom mit: ca. {t} schneller', 'set.currentEta': 'Strömung in Fahrzeiten einrechnen',
+      'hzui.tideStage': 'Auf Wasser warten (Gezeiten): ca. {t}', 'hzui.tideOk': 'bei Durchfahrt ({t}) mit Gezeit ≈ {d} m – ausreichend',
+      'hzui.tideWait': 'genug Wasser erst ab {t} (Wartezeit {w}, in der Zeit berücksichtigt)', 'hzui.tideNever': 'auch mit Gezeit in den nächsten 12 h zu flach (max. ≈ {d} m)',
       'trip.none': 'Noch kein Törn ausgewählt.', 'trip.create': 'Neuen Törn anlegen', 'trip.new': 'Neuer Törn',
       'trip.emptyHint': 'Aktiviere <b>Route planen</b> (Stecknadel rechts) und klicke in die Karte. Ein Klick auf einen Hafen oder Ankerplatz übernimmt ihn als Etappenziel. Führt eine Strecke über Land, wird eine Umfahrung vorgeschlagen.',
       'trip.addMore': 'Setze einen weiteren Wegpunkt.', 'trip.day': 'Tag', 'trip.departure': 'Abfahrt', 'trip.speed': 'Ø Fahrt über Grund (kn)', 'trip.dayStart': 'Tägliche Abfahrt',
@@ -641,6 +732,14 @@ ${rtepts}
       'wp.up': 'Nach oben', 'wp.down': 'Nach unten', 'wp.showOnMap': 'Auf Karte zeigen',
       'f.name': 'Name', 'f.position': 'Position', 'f.notes': 'Notizen',
       'route.banner': 'Route planen: Klick = Wegpunkt · Klick auf Linie = einfügen · Ziehen = verschieben', 'route.overLand': 'Strecke führt über Land',
+      'clim.btn': 'Passatroute', 'clim.again': 'Passatroute neu', 'clim.btnTitle': 'Schnellste Route nach mittlerem Monatswind (Klimadaten, z. B. Passat) für die geplante Abfahrtszeit berechnen',
+      'clim.computing': 'Passat-/Klimaroute wird berechnet …', 'clim.found': 'Klimaroute: {d} sm, ca. {days} Tage (direkte Linie ca. {direct} Tage)',
+      'clim.chip': 'Klimaroute ≈ {days} Tage (direkt ≈ {direct}) · Ø {w} kn · {up} % am Wind',
+      'clim.hint': 'Nach mittlerem Monatswind 1991–2020 (NCEP/NOAA) – keine Vorhersage. Vor der Abfahrt mit aktueller Wettervorhersage prüfen.',
+      'wxr.btn': 'Wetterroute', 'wxr.again': 'Wetterroute neu', 'wxr.btnTitle': 'Schnellste Route nach aktueller Wind- und Strömungsvorhersage (Open-Meteo, bis 16 Tage) für die geplante Abfahrtszeit berechnen',
+      'wxr.computing': 'Wetterroute wird berechnet …', 'wxr.found': 'Wetterroute: {d} sm, ca. {h} (direkte Linie ca. {directH}), {pct} % aus Vorhersage',
+      'wxr.chip': 'Wetterroute ≈ {h} (direkt ≈ {direct}) · Ø {w} kn · {up} % am Wind',
+      'wxr.hint': 'Nach Wettervorhersage vom {t} ({pct} % der Strecke aus der Vorhersage, Rest Klimamittel). Vorhersagen ändern sich – vor der Abfahrt neu berechnen.',
       'route.computing': 'Umfahrung wird berechnet …', 'route.found': 'Route um Land gefunden: {n} Zwischenpunkte, {d} sm', 'route.failTitle': 'Keine Wasserroute gefunden',
       'route.fail': 'Zwischen diesen Punkten wurde keine Route auf dem Wasser gefunden.', 'route.failHint': 'Die Strecke bleibt rot markiert. Setze Zwischenpunkte oder prüfe, ob beide Punkte im Wasser liegen. Ohne Internet funktioniert das nur in heruntergeladenen Gebieten (Offline → Routing-Daten).',
       'route.noData': 'Keine Wasserdaten für dieses Gebiet (offline) – Landprüfung übersprungen', 'route.check': 'Route prüfen (Land, Brücken, Tiefe …)', 'route.checkedOk': 'Alle Strecken liegen auf dem Wasser',
@@ -662,6 +761,10 @@ ${rtepts}
       'dep.use': 'Use', 'dep.set': 'Departure set to {t}', 'dep.tackStage': 'Tacking: approx. +{nm} nm extra distance (included in times)',
       'dep.tackHint': 'Extra distance from beating to windward (tacking angle from boat data)',
       'hzui.locksStage': '{n} lock(s): approx. {t} incl. waiting', 'hzui.wait': 'wait',
+      'hzui.bridgesStage': '{n} bridge opening(s): approx. {t} incl. waiting', 'hzui.opensAt': 'opens {t}',
+      'cur.stageLoss': 'Foul current: approx. {t} longer', 'cur.stageGain': 'Fair current: approx. {t} faster', 'set.currentEta': 'Include currents in passage times',
+      'hzui.tideStage': 'Waiting for water (tide): approx. {t}', 'hzui.tideOk': 'at passage ({t}) with tide ≈ {d} m – sufficient',
+      'hzui.tideWait': 'enough water only from {t} (wait {w}, included in times)', 'hzui.tideNever': 'too shallow even with tide in the next 12 h (max. ≈ {d} m)',
       'trip.none': 'No trip selected yet.', 'trip.create': 'Create new trip', 'trip.new': 'New trip',
       'trip.emptyHint': 'Turn on <b>Plan route</b> (pin on the right) and click the map. Clicking a harbour or anchorage adds it as a stop. If a leg crosses land, a route around it is suggested.',
       'trip.addMore': 'Add another waypoint.', 'trip.day': 'Day', 'trip.departure': 'Departure', 'trip.speed': 'Avg. speed over ground (kn)', 'trip.dayStart': 'Daily departure',
@@ -674,6 +777,14 @@ ${rtepts}
       'wp.up': 'Move up', 'wp.down': 'Move down', 'wp.showOnMap': 'Show on map',
       'f.name': 'Name', 'f.position': 'Position', 'f.notes': 'Notes',
       'route.banner': 'Plan route: click = waypoint · click line = insert · drag = move', 'route.overLand': 'Leg crosses land',
+      'clim.btn': 'Trade-wind route', 'clim.again': 'Recompute trade-wind route', 'clim.btnTitle': 'Compute the fastest route using average monthly winds (climate data, e.g. trade winds) for the planned departure',
+      'clim.computing': 'Computing trade-wind/climate route …', 'clim.found': 'Climate route: {d} nm, approx. {days} days (direct line approx. {direct} days)',
+      'clim.chip': 'Climate route ≈ {days} days (direct ≈ {direct}) · avg {w} kn · {up} % upwind',
+      'clim.hint': 'Based on average monthly winds 1991–2020 (NCEP/NOAA) – not a forecast. Check with a current weather forecast before departure.',
+      'wxr.btn': 'Weather route', 'wxr.again': 'Recompute weather route', 'wxr.btnTitle': 'Compute the fastest route using the current wind and current forecast (Open-Meteo, up to 16 days) for the planned departure',
+      'wxr.computing': 'Computing weather route …', 'wxr.found': 'Weather route: {d} nm, approx. {h} (direct line approx. {directH}), {pct} % from forecast',
+      'wxr.chip': 'Weather route ≈ {h} (direct ≈ {direct}) · avg {w} kn · {up} % upwind',
+      'wxr.hint': 'Based on the weather forecast of {t} ({pct} % of the route from the forecast, remainder climate averages). Forecasts change – recompute before departure.',
       'route.computing': 'Computing route around land …', 'route.found': 'Route around land found: {n} intermediate points, {d} nm', 'route.failTitle': 'No water route found',
       'route.fail': 'No route on the water was found between these points.', 'route.failHint': 'The leg stays marked red. Add intermediate points or check that both points are in the water. Offline this only works in downloaded areas (Offline → routing data).',
       'route.noData': 'No water data for this area (offline) – land check skipped', 'route.check': 'Check route (land, bridges, depth …)', 'route.checkedOk': 'All legs are on the water',

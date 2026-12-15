@@ -1,0 +1,12 @@
+window.TP_PLACES_TILE("40_85",[
+["n9235157490",40.091291,88.371294,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13077606893",43.756749,87.609568,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["n13077606894",43.754616,87.610398,{"leisure":"marina","seamark:harbour:category":"marina_no_facilities","seamark:type":"harbour"}],
+["n14107437502",43.315779,87.200913,{"leisure":"marina","name":"码头","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w434740593",43.963269,87.666143,{"waterway":"lock_gate"}],
+["w923085779",43.667013,87.592871,{"intermittent":"yes","lock":"yes","waterway":"canal"}],
+["w923230523",43.897736,87.100425,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1000498315",40.424091,88.129098,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1000498316",40.424593,88.128995,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1000498319",40.433155,88.086427,{"seamark:type":"gate","waterway":"lock_gate"}]
+]);

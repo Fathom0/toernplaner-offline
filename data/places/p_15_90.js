@@ -1,0 +1,23 @@
+window.TP_PLACES_TILE("15_90",[
+["n7943498330",18.826053,94.147053,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7943519437",18.788817,94.180451,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7943519795",18.840069,94.115617,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7943519799",18.839433,94.105628,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7943537482",18.740648,93.99631,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7943539467",18.836259,94.080564,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7965327883",19.386028,93.778455,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7966473630",19.547039,93.743948,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n8120148321",19.77696,93.721792,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n8120148322",19.778372,93.723437,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n8583111722",18.246205,94.337153,{"seamark:type":"anchorage"}],
+["n8583112091",18.303267,94.35896,{"harbour":"yes","port_of_entry":"no","seamark:type":"harbour"}],
+["n8583194311",18.004621,94.483398,{"harbour":"yes","port_of_entry":"no","seamark:type":"harbour"}],
+["n11083774493",16.037075,94.327601,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11083815004",16.054472,94.333837,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11083817411",16.052786,94.332698,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11083817419",16.052496,94.331906,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11083817426",16.053569,94.328847,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11083817428",16.054215,94.32826,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n11083817433",16.055231,94.334461,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w1577524970",15.973381,94.769524,{"name":"Aung Soe Moe Lake","waterway":"lock_gate"}]
+]);

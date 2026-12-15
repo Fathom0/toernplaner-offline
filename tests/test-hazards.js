@@ -48,6 +48,15 @@
     T.eq(H.openingHours('Mo-Su 06:00-22:00 "nur nach Anmeldung"').isOpen(MON(7)), true, 'Kommentar');
   });
 
+  T.test('hazards: bridgeWait – Öffnungszeiten beweglicher Brücken', () => {
+    const br = { type: 'bridge', data: { movable: 'bascule', mustOpen: true, openingHours: 'Mo-Fr 06:00-22:00; Sa,Su 08:00-20:00' } };
+    let w = H.bridgeWait(br, MON(10)); T.eq(w.waitMin, 0); T.eq(w.passMin, H.BRIDGE_PASS_MIN);
+    w = H.bridgeWait(br, SAT(7, 30)); T.eq(w.waitMin, 30, 'Sa 7:30 → 30 min');
+    T.eq(H.bridgeWait({ data: { movable: 'swing', mustOpen: false } }, MON(3)), null, 'passierbar ohne Öffnung');
+    T.eq(H.bridgeWait({ data: { clearance: 5 } }, MON(3)), null, 'feste Brücke');
+    w = H.bridgeWait({ data: { movable: 'lift', mustOpen: true } }, MON(3)); T.eq(w.unknown, true); T.eq(w.waitMin, 0);
+  });
+
   T.test('hazards: lockWait', () => {
     const lock = { lat: 54.36, lng: 10.13, openingHours: 'Mo-Fr 06:00-22:00; Sa,Su 08:00-20:00' };
     let w = H.lockWait(lock, MON(10)); T.eq(w.waitMin, 0); T.eq(w.closed, false); T.eq(w.unknown, false); T.eq(w.opensAt, null);

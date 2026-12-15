@@ -26,7 +26,7 @@ Es wird nichts installiert und kein Build-Schritt benötigt. Die Bibliothek [Lea
 | Seezeichen (Overlay) | OpenSeaMap | ✅ |
 | Wassertiefe (Overlay, Europa) | EMODnet Bathymetry | ✅ |
 | Ortsnamen (Overlay) | Esri World Boundaries and Places | ✅ |
-| Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen | OpenStreetMap (Overpass) | ✅ |
+| Häfen, Ankerplätze, Bojenfelder, Tankstellen, Schleusen | OpenStreetMap (weltweit mitgeliefert, online per Overpass ergänzt) | ✅ immer |
 | Windpfeile mit Zeitregler | Open-Meteo | ✅ (Vorhersage zwischengespeichert) |
 
 Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwerkzeug** (Lineal) für Distanz und Peilung.
@@ -34,10 +34,13 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 ### Törn- und Routenplanung
 - Mehrere Törns anlegen, duplizieren, löschen; **Rückgängig/Wiederholen** mit ⌘/Strg+Z.
 - **Route planen**: Klick setzt Wegpunkt, Ziehen verschiebt, Klick auf eine Teilstrecke fügt einen Punkt ein, `Entf` löscht den letzten Punkt, `Esc` beendet den Modus.
-- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser).
+- **Land-Umfahrung**: Führt eine Strecke über Land, schlägt der Planer automatisch eine Route auf dem Wasser vor (kleine weiße Umfahrungspunkte) – auch über **Flüsse, Kanäle und Seen**. Ist keine möglich, erscheint eine Fehlermeldung und die Strecke wird rot markiert. Grundlage sind Wasserflächen aus OpenFreeMap-Vektorkacheln (Rasterung + A*-Suche im Browser). Die Route hält einen **Wunschabstand zur Küste** (Bootsdaten, Standard 0,5 sm) und fährt in Kanälen, Sunden und Hafeneinfahrten möglichst **mittig**; wo es enger ist, geht sie trotzdem durch. Automatisch geroutet werden Strecken bis **1500 sm** (z. B. Hamburg → Lissabon, Split → Piräus); längere bitte mit Zwischenpunkten. **Betonnte Fahrwasser und empfohlene Kurse** (OpenSeaMap, mitgeliefert) werden bevorzugt: die Route folgt ihnen, statt knapp an Untiefen entlang abzukürzen.
+- **Passat-/Klimaroute für lange Überfahrten** (Schläge ab 250 sm, Button „🌬 Passatroute“; Strecken über 1500 sm automatisch): sucht die **schnellste** Route nach dem mittleren Wind des Reisemonats (Klimanormal 1991–2020) mit Polaren und Kreuzen – z. B. Kanaren → Karibik im Dezember erst nach Südwesten in den beständigen Passat, Karibik → Azoren im Mai nördlich um das Azorenhoch. Beständigkeit des Windes wird berücksichtigt (wechselhafte Zonen zählen schwächer). Mittlere **Meeresströmungen** (Golfstrom, Kanarenstrom, Äquatorialströme; NOAA GODAS) fließen ein. Anzeige: geschätzte Dauer im Vergleich zur direkten Linie, mittlerer Wind, Am-Wind-Anteil. **Klimamittel, keine Vorhersage.**
+- **Wetterroute** (Schläge ab 30 sm, Abfahrt in den nächsten ~15 Tagen, Button „⛅ Wetterroute“): dieselbe Suche mit der **aktuellen Wind- und Strömungsvorhersage** (Open-Meteo, Wind bis 16 Tage, Strömung ~10 Tage); danach Klimamittel. Angezeigt wird, welcher Anteil der Strecke aus der Vorhersage stammt.
 - **Etappenziele (⚓)** = Übernachtungen → Tagesetappen, optional Liegetage. **Pausen (☕)** verlängern eine Etappe, ohne sie zu beenden.
 - Pro Etappe: eigene Ø-Fahrt, Motorfahrt, Liegegebühr, **Ausweichhäfen**.
 - Pro Schlag: Distanz (sm), rechtweisender Kurs, Dauer, **Wind** (Richtung/Stärke), **Strom** (mitlaufend/gegenan) und **Am-Wind-Warnung**.
+- **Strom in den Fahrzeiten**: Fahrt über Grund = Fahrt durchs Wasser + Stromkomponente längs Kurs (Vorhersage zur Schlagmitte); die Zeitänderung steht am Schlag (≋) und in der Etappe. Abschaltbar in den Einstellungen.
 - **Tageslicht-Check**: Warnung bei Abfahrt vor Sonnenaufgang oder Ankunft nach Sonnenuntergang.
 - **Kreuzschläge**: Am-Wind-Schläge werden um den Mehrweg beim Kreuzen verlängert (Wendewinkel aus den Bootsdaten).
 - **Beste Abfahrt**: je Etappe die besten Abfahrtszeiten der nächsten 48 h nach Wind, Böen, Am-Wind-Anteil und Tageslicht – per Klick übernehmen.
@@ -45,17 +48,18 @@ Maßstab in Kilometern und Seemeilen, Cursor-Position in Grad/Minuten, **Messwer
 
 ### Revierprüfung (Binnen & See)
 „Route prüfen“ (oder automatisch nach Änderungen) sucht entlang der Route:
-- **Brücken** mit Durchfahrtshöhe unter der Masthöhe (feste sperren, bewegliche mit Öffnungszeiten),
+- **Brücken** mit Durchfahrtshöhe unter der Masthöhe (feste sperren, bewegliche mit Öffnungszeiten) – muss eine bewegliche Brücke öffnen, fließen **Wartezeit bis zur nächsten Öffnung** und Öffnungsdauer in die Etappenzeit ein,
 - **nicht schiffbare Wasserstraßen** bzw. zu wenig Tiefgang/Breite/Länge laut OSM,
 - **Schleusen** – Durchfahrt und Wartezeit laut Öffnungszeiten fließen in die Etappenzeit ein,
 - **Sperr-, Natur- und militärische Schutzgebiete**,
-- **Mindesttiefe** aus Bathymetrie (Europa, grob) gegen Tiefgang + Sicherheit.
+- **Mindesttiefe** aus Bathymetrie (Europa, grob) gegen Tiefgang + Sicherheit – **tidenabhängig**: an flachen Stellen zählt der modellierte Wasserstand zur geplanten Durchfahrtszeit; reicht das Wasser erst später, wird die Wartezeit (bis 12 h) in die Etappenzeit eingerechnet.
 Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Etappe, auf der Karte und im Ausdruck. Daten aus OSM/OpenSeaMap/EMODnet – **ohne Gewähr**, amtliche Karten und Bekanntmachungen haben Vorrang.
 
 ### Häfen, Ankerplätze & Schleusen
 - Erscheinen ab Zoomstufe 9 auf der Karte. Klick → **„Zur Route“** oder **„Infos“**.
 - Infos: Bilder (Wikimedia Commons/Wikidata), Beschreibung (Wikipedia/OSM), **Kosten** (soweit in OSM erfasst), Ausstattung (Strom, Wasser, Duschen, Tankstelle …), Kontakt, UKW-Kanal; bei **Schleusen** Kammerabmessungen, max. Tiefgang/Durchfahrtshöhe, Betriebszeiten.
-- Daten werden lokal gespeichert und **wöchentlich automatisch aktualisiert** (manuell über „Aktualisieren“).
+- **Weltweit mitgeliefert** (Ordner `data/places`): sofort und ohne Internet auswählbar, ohne vorheriges Laden. Der Bestand wird monatlich automatisch aus OpenStreetMap neu erzeugt (GitHub-Workflow) und kommt mit `git pull`.
+- Online werden Gebiete, deren Bestand älter als 45 Tage ist, über Overpass aufgefrischt; „Aktualisieren“ lädt sofort neu. Bilder und Wikipedia-Beschreibungen werden beim Öffnen der Infos geladen (vorab: Offline-Tab).
 - Eigene Notizen, **Bewertung und Fotos** zu jedem Ort.
 
 ### Eigene Orte
@@ -79,7 +83,7 @@ Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Eta
 - **Offline-Modus** (keine Netzanfragen), Speicherübersicht, Löschen pro Datenart.
 
 ### Suche
-- Offline: eigene Orte, gespeicherte Häfen/Schleusen, Wegpunkte, Koordinaten (`43°30,5' N 16°26,1' E`, `N 43 30.5 E 16 26.1`, `43.508 16.435` …).
+- Offline: eigene Orte, Häfen/Schleusen weltweit (mitgelieferter Bestand), Wegpunkte, Koordinaten (`43°30,5' N 16°26,1' E`, `N 43 30.5 E 16 26.1`, `43.508 16.435` …).
 - Online: Ortsnamen über OpenStreetMap Nominatim.
 
 ### Export & Sicherung
@@ -88,7 +92,7 @@ Sperrende Hindernisse lassen sich per Klick umfahren. Hinweise erscheinen je Eta
 - **JSON-Sicherung** (optional inkl. Fotos).
 
 ### Bedienung
-- Deutsch, Englisch, Kroatisch, Italienisch, Niederländisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
+- Deutsch, Englisch, Kroatisch, Italienisch, Niederländisch, Französisch, Spanisch, Polnisch, Hell/Dunkel/**Nachtmodus (rot)** – in den Einstellungen (Zahnrad).
 - GPS-Position mit Fahrt über Grund.
 
 ## Projektstruktur
@@ -103,9 +107,18 @@ js/state.js                 Datenmodell, Migration, Etappenberechnung, Undo/Redo
 js/tiles.js                 Rasterkacheln, Offline-Cache, Gebiets-Download, Kartenbild für Druck
 js/mvt.js, js/routing.js    Vektorkachel-Decoder, Wasser-Routing (Land-Umfahrung)
 js/osm.js                   Häfen/Ankerplätze/Schleusen aus OSM, Details, Bilder
+data/places/                mitgelieferter Orte-Bestand (5°-Kacheln, Namensindex) – wird erzeugt
+js/fairways.js              Fahrwasser/empfohlene Kurse laden und ins Routing-Raster eintragen
+data/fairways/              mitgelieferte Fahrwasser (5°-Kacheln) – wird erzeugt
+tools/build_places.py       erzeugt data/places und data/fairways aus Geofabrik-Extrakten (osmium)
+.github/workflows/places.yml  monatliche Aktualisierung des Orte-Bestands
 js/weather.js               Wind, Strom, Gezeiten, Kreuzen, beste Abfahrt, Windlayer
+js/climate.js               Klimawind (Monatsmittel) und Passat-/Klimarouting für Überfahrten
+js/wxroute.js               Wetterrouting mit aktueller Vorhersage (Felder für die Klimarouting-Suche)
+data/climate/wind.js        mittlerer Wind je Monat weltweit (tools/build_climate.py, einmalig erzeugt)
+data/climate/currents.js    mittlere Oberflächenströmung je Monat (tools/build_currents.py, einmalig erzeugt)
 js/hazards.js               Revierprüfung: Brücken, Schleusen, Schiffbarkeit, Sperrgebiete, Tiefe
-js/i18n-more.js             Kroatisch, Italienisch, Niederländisch
+js/i18n-more.js             Kroatisch, Italienisch, Niederländisch, Französisch, Spanisch, Polnisch
 js/app.js                   Karte, Ebenen, Modi, Dialoge, Suche, GPS, Start
 js/ui-trip.js               Törn-Tab, Route, Etappen, Druck, GPX
 js/ui-plan.js               Boot, Crew, Kosten, Kassenbuch, Wachplan, Checklisten
@@ -120,6 +133,15 @@ lib/                        Leaflet 1.9.4 (BSD-2-Clause)
 ### Tests
 `tests/index.html` im Browser öffnen (am besten über `Törnplaner starten.command` bzw. einen lokalen Webserver). Mit `?online=1` laufen zusätzlich Tests gegen die echten Datendienste, mit `?filter=routing` nur ein Teil.
 
+### Orte-Bestand selbst erzeugen
+Benötigt `osmium-tool` (macOS: `brew install osmium-tool`). Weltweit lädt das Skript alle Geofabrik-Kontinente (~85 GB, nacheinander, werden wieder gelöscht):
+
+```bash
+python3 tools/build_places.py --work /pfad/mit/viel/platz
+```
+
+Zum Ausprobieren mit einer Region: `python3 tools/build_places.py --region europe/croatia --partial`. Normalerweise erledigt das der Workflow „Orte-Bestand aktualisieren“ (monatlich oder manuell unter *Actions*).
+
 ### Technische Notizen
 - Klassische Skripte ohne Build-Schritt, alles am globalen Objekt `TP`; daher auch per `file://` lauffähig.
 - IndexedDB-Stores: `tiles` (Rasterkacheln), `kv` (Törns, Orte, Einstellungen, Schema-Version), `vt` (Wasser-Vektorkacheln), `osm`, `wx`, `media` (Fotos, Ortsbilder).
@@ -129,8 +151,11 @@ lib/                        Leaflet 1.9.4 (BSD-2-Clause)
 - Satellitenbilder: © Esri, Maxar, Earthstar Geographics – Nutzung gemäß Esri-Bedingungen, Attribution wird in der Karte angezeigt.
 - Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Bitte die [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) beachten.
 - Seezeichen: © OpenSeaMap (CC BY-SA).
+- Klimawind (Passatrouting): NCEP/NCAR Reanalysis 1, Monatsmittel 1991–2020 – NOAA PSL, Boulder, Colorado, USA, [psl.noaa.gov](https://psl.noaa.gov) (frei nutzbar).
+- Klima-Meeresströmung: NCEP GODAS, Monatsmittel 2016–2025 (5 m Tiefe) – NOAA PSL, [psl.noaa.gov](https://psl.noaa.gov) (frei nutzbar).
+- Fahrwasser/empfohlene Kurse: © OpenStreetMap-Mitwirkende / OpenSeaMap (ODbL 1.0), mitgeliefert aus Geofabrik-Extrakten.
 - Wasserflächen fürs Routing: © OpenStreetMap-Mitwirkende über [OpenFreeMap](https://openfreemap.org) (OpenMapTiles-Schema).
-- Häfen/Schleusen: © OpenStreetMap-Mitwirkende (ODbL) über die Overpass API; Bilder: Wikimedia Commons (Lizenz/Autor werden je Bild angezeigt); Beschreibungen: Wikipedia (CC BY-SA).
+- Häfen/Schleusen: © OpenStreetMap-Mitwirkende (ODbL 1.0) – mitgelieferter Bestand aus [Geofabrik](https://download.geofabrik.de)-Extrakten, Ergänzung über die Overpass API; Bilder: Wikimedia Commons (Lizenz/Autor werden je Bild angezeigt); Beschreibungen: Wikipedia (CC BY-SA).
 - Wetter, Strömung, Gezeiten: [Open-Meteo](https://open-meteo.com) (CC BY 4.0) – Modelldaten, keine amtlichen Gezeitentafeln.
 - Wassertiefe: © EMODnet Bathymetry Consortium.
 - Leaflet: BSD-2-Clause.

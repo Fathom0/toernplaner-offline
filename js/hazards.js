@@ -680,6 +680,18 @@
     return { waitMin: Math.max(0, Math.round((nx - arrivalDate) / 60000)), opensAt: nx, closed: false, unknown: false };
   }
 
+  /* ======================= Bewegliche Brücken ======================= */
+  const BRIDGE_PASS_MIN = 10;   // Öffnen, Durchfahrt, Schließen (Schätzung)
+  /**
+   * Zeitbedarf an einer beweglichen Brücke, die für den Mast geöffnet werden muss (Issue aus analyze):
+   * → {passMin, waitMin, opensAt, closed, unknown} | null (keine Öffnung nötig)
+   */
+  function bridgeWait(issue, arrivalDate) {
+    const d = issue && issue.data; if (!d || !d.movable || !d.mustOpen) return null;
+    const w = lockWait({ openingHours: d.openingHours || '' }, arrivalDate);
+    return Object.assign({ passMin: BRIDGE_PASS_MIN }, w);
+  }
+
   /* ======================= Bewertung (rein, testbar) ======================= */
   const nameOf = tg => tg && (tg[`name:${TP.i18n.lang}`] || tg.name || tg['seamark:name'] || tg.ref) || null;
   const BRIDGE_MOV = /bascule|swing|lift|draw|pontoon|transporter|retractable|opening|submersible|tilt|movable|rolling|vertical/;
@@ -774,7 +786,7 @@
       const issue = {
         id: 'bridge:' + main.el.id, type: 'bridge', severity: cl.severity, legIndex: first.leg, lat: r6(first.lat), lng: r6(first.lng),
         title: bp.name ? t('hz.bridge.title', { name: bp.name }) : t('hz.bridge.titleAnon'), text,
-        data: { clearance: bp.clearance, clearanceClosed: bp.clearanceClosed, clearanceOpen: bp.clearanceOpen, movable: bp.movable, openingHours: bp.hours, vhf: bp.vhf, osm: [...seenEl], airDraft: boat.airDraft || null },
+        data: { clearance: bp.clearance, clearanceClosed: bp.clearanceClosed, clearanceOpen: bp.clearanceOpen, movable: bp.movable, mustOpen: cl.key === 'hz.bridge.movable', openingHours: bp.hours, vhf: bp.vhf, osm: [...seenEl], airDraft: boat.airDraft || null },
       };
       issues.push(issue);
       if (cl.severity === 'block') {
@@ -1107,7 +1119,8 @@
           const r = await TP.osm.loadBounds([b.s, b.w, b.n, b.e], { force, signal });
           places.push(...r);
           if (r.errors && r.errors.length && !errors.includes(t('hz.err.locks'))) errors.push(t('hz.err.locks'));
-          if (r.oldest) { oldest = Math.min(oldest, r.oldest); if (Date.now() - r.oldest >= (TP.osm.MAX_AGE || 7 * DAY)) result.stale = true; }
+          if (r.oldest) oldest = Math.min(oldest, r.oldest);
+          if (r.stale || (r.stale == null && r.oldest && Date.now() - r.oldest >= (TP.osm.MAX_AGE || 7 * DAY))) result.stale = true;
           if (r.missing) result.stale = true;
         }
         lk = evalLocks(path, places);
@@ -1250,7 +1263,7 @@
 
   TP.hazards = {
     CELL, CELL_AGE, GEOM_AGE, DEPTH_AGE, DEF_PASS_MIN,
-    analyze, lockWait, openingHours, createLayer, downloadArea, estimateCells, stats, clear,
+    analyze, lockWait, bridgeWait, BRIDGE_PASS_MIN, openingHours, createLayer, downloadArea, estimateCells, stats, clear,
     // intern / für Tests
     _: {
       parseMeters, segIntersect, pointSegDist, pointInRings, simplify, assembleRings, samplePath, corridorCells, cellsForBounds, makeBatches,

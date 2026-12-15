@@ -1,0 +1,14 @@
+window.TP_PLACES_TILE("45_125",[
+["n6313518863",45.754695,126.546284,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n6328369824",46.005093,126.865148,{"leisure":"marina"}],
+["n7559576385",45.985662,127.245083,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13165236488",46.622761,127.002572,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13230236060",45.985476,127.242769,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13296105150",46.825791,127.035112,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13297024856",46.785345,127.002221,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13297024860",46.749044,126.890813,{"seamark:type":"gate","waterway":"lock_gate"}],
+["n13298983843",46.483507,126.607822,{"seamark:type":"gate","waterway":"lock_gate"}],
+["w969860473",45.869766,126.684271,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w1294719406",45.867283,126.684203,{"lock":"yes","tunnel":"culvert","waterway":"canal"}],
+["w1338285163",45.985569,127.243926,{"lock":"yes","waterway":"canal"}]
+]);

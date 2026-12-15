@@ -37,6 +37,29 @@
     TEST.ok(/\[bbox:43,16,43\.5,16\.5\]/.test(O.overpassQuery({ s: 43, w: 16, n: 43.5, e: 16.5 })), 'bbox in Abfrage');
   });
 
+  TEST.test('osm: mitgelieferter Bestand (Kacheln, Weltbestand, Alter)', async () => {
+    const B = O._bundle, saved = window.TP_PLACES_META;
+    const reset = () => { B.tiles.clear(); B.cells.clear(); };
+    try {
+      // vollständiger Weltbestand ohne Kachel → Gebiet gilt als „keine Orte“, kein Online-Abruf nötig
+      window.TP_PLACES_META = { date: new Date().toISOString().slice(0, 10), tile: 5, cell: 0.25, count: 0, complete: true, tiles: {} }; reset();
+      const e = await O.bundleCell('cell:-60.00:-120.00');
+      TEST.ok(e && e.bundle && Array.isArray(e.data) && e.data.length === 0, 'leere Zelle aus dem Bestand');
+      // unvollständiger Bestand ohne Kachel → nicht abgedeckt
+      window.TP_PLACES_META = Object.assign({}, window.TP_PLACES_META, { complete: false }); reset();
+      TEST.eq(await O.bundleCell('cell:-60.00:-120.00'), null, 'nicht abgedeckt');
+      TEST.ok(O.BUNDLE_MAX_AGE > O.MAX_AGE, 'Bestand gilt länger als Online-Cache');
+    } finally { window.TP_PLACES_META = saved; reset(); }
+    // echter Bestand (falls vorhanden): Split
+    if (saved && saved.tiles && saved.tiles['40_15']) {
+      const r = await O.loadBounds([43.49, 16.40, 43.52, 16.46], { cacheOnly: true });
+      TEST.ok(r.some(p => p.kind === 'marina'), 'Marina in Split aus dem Bestand');
+      TEST.eq(r.missing, 0, 'keine fehlenden Zellen');
+      const s = await O.search('split');
+      TEST.ok(s.length >= 1, 'Suche findet Orte im Bestand');
+    }
+  });
+
   TEST.test('osm: Overpass-Element → Ort', () => {
     const p = O.fromElement({ type: 'way', id: 5, center: { lat: 43.5, lon: 16.4 }, tags: { leisure: 'marina', name: 'ACI Split' } });
     TEST.eq(p.id, 'way/5'); TEST.eq(p.kind, 'marina'); TEST.eq(p.name, 'ACI Split'); TEST.close(p.lng, 16.4);

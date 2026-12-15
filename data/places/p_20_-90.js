@@ -1,0 +1,22 @@
+window.TP_PLACES_TILE("20_-90",[
+["n993407721",20.572797,-87.126576,{"harbour":"yes","name":"Calica Port","seamark:harbour:category":"container","seamark:type":"harbour","wikidata":"Q5019844","wikipedia":"es:Calica"}],
+["n1437446563",20.49991,-87.225255,{"leisure":"marina","name":"Marina Puerto Aventuras","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n1471162150",20.500773,-87.225872,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n2507267529",20.508565,-86.953375,{"leisure":"marina","name":"Snorkeling Tour Harbour","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n3637275800",21.079816,-86.776978,{"leisure":"marina","name":"Marina del Rey","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n3637275860",21.083118,-86.775257,{"brand":"PEMEX","fuel:diesel":"yes","fuel:octane_87":"yes","waterway":"fuel"}],
+["n4387431394",21.229302,-86.733446,{"addr:postcode":"77400","addr:street":"Rueda Medina","leisure":"marina","name":"Marina del Sol","name:en":"Marina del Sol","name:es":"Marina del Sol","opening_hours":"24/7","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n5489294298",20.4869,-86.970049,{"leisure":"marina","name":"Mooring","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n7807439456",21.16867,-86.805612,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["n12507889361",20.625225,-87.064061,{"name":"Dive Site Los Jardines","seamark:mooring:category":"buoy","seamark:type":"mooring"}],
+["n13203819722",21.154542,-86.797516,{"addr:city":"Cancún","addr:housenumber":"Km.2.5","addr:neighbourhood":"Zona Hotelera","addr:postcode":"77500","addr:state":"Quintana Roo","addr:street":"Playa las Perlas, Blvd. Kukulcan","capacity":"200","categoria":"Actividades & Tours","charge":"desde $1,141 mxn","fee":"yes","leisure":"marina","name":"Isla Mujeres Tour","name:es":"Isla Mujeres tour","operator":"grupocun","payment:cash":"yes","payment:credit_cards":"yes","payment:debit_cards":"yes","power_supply":"yes","sanitary_dump_station":"yes","seamark:harbour:category":"marina","seamark:type":"harbour","website":"https://grupocun.com/producto/isla-mujeres-tour/"}],
+["w147792098",20.467721,-86.979632,{"leisure":"marina","name":"Caleta","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w318888399",21.032221,-86.780764,{"leisure":"marina","operator":"Club Med","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w385519401",21.340317,-89.306403,{"leisure":"marina"}],
+["w434649329",21.392407,-88.894517,{"addr:city":"Dzilam de Bravo, Yucatán","addr:postcode":"97606","leisure":"marina","name":"Puerto de Dzilam de Bravo"}],
+["w435219496",21.236056,-86.73745,{"addr:city":"Isla Mujerers, Quintana Roo","addr:postcode":"77400","leisure":"marina","name":"Puerto Isla Mujeres","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w435396560",21.597008,-88.156957,{"addr:postcode":"97720","leisure":"marina","name":"Puerto Lagartos","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w571571631",21.567927,-88.232799,{"leisure":"marina","seamark:harbour:category":"marina","seamark:type":"harbour"}],
+["w689224084",20.544224,-86.879875,{"leisure":"marina"}],
+["w1575136070",20.588509,-87.104059,{"leisure":"marina","name":"Marina Xcaret"}]
+]);
