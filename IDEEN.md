@@ -35,7 +35,7 @@ Zum Umsetzen markieren: `[x]`. Erledigte Punkte stehen unten unter „Umgesetzt�
 
 ## Umgesetzt
 
-### Version 0.4.0 (in Arbeit)
+### Version 0.4.0
 - [x] Häfen, Ankerplätze, Schleusen weltweit mitgeliefert (ohne vorheriges Laden)
 - [x] Tidenabhängige Tiefe (Wasserstand zur Durchfahrtszeit, Wartezeit auf Wasser)
 - [x] Weitere Sprachen: Französisch, Spanisch, Polnisch

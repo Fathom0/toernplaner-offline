@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.4.0] – 2026-12-15
 
 ### Hinzugefügt
 - **Häfen, Ankerplätze, Bojenfelder, Tankstellen und Schleusen weltweit mitgeliefert** (`data/places`): sofort und ohne Internet auswählbar, auch in der Offline-Suche und der Schleusenprüfung. Geladen werden nur die 5°-Kacheln des sichtbaren Bereichs.
