@@ -8,7 +8,11 @@ on:
   schedule:
     - cron: '17 3 2 * *'          # am 2. jeden Monats, 03:17 UTC
   workflow_dispatch:
+  # Testlauf bei Änderungen am Generator auf Feature-Branches; auf main nur monatlich oder von Hand
+  # (sonst startet jeder Merge einen mehrstündigen Neuaufbau, der direkt auf main committet)
   push:
+    branches-ignore:
+      - main
     paths:
       - 'tools/build_places.py'
       - '.github/workflows/places.yml'
@@ -91,5 +95,5 @@ jobs:
           if git diff --cached --quiet; then echo "keine Änderungen"; exit 0; fi
           COUNT=$(grep -o '"count":[0-9]*' data/places/index.js | cut -d: -f2)
           git commit -m "Orte-Bestand aktualisiert ($(date -u +%Y-%m-%d), $COUNT Einträge)"
-          # zwischenzeitliche Commits auf dem Branch übernehmen (nur data/places ist hier geändert)
+          # zwischenzeitliche Commits auf dem Branch übernehmen (hier sind nur data/places und data/fairways geändert)
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 10; done

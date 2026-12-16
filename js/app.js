@@ -232,7 +232,7 @@
     S.pois.filter(p => p.name.toLowerCase().includes(lq)).slice(0, 10).forEach(p => searchItems.push({ label: p.name, sub: TP.t('search.ownPlace'), ll: L.latLng(p), zoom: 14, poi: p }));
     S.trips.forEach(t => t.waypoints.forEach((w, i) => { if (w.name && w.name.toLowerCase().includes(lq)) searchItems.push({ label: w.name, sub: TP.t('search.wp', { n: i + 1, trip: t.name }), ll: L.latLng(w), zoom: 14, trip: t.id }); }));
     if (TP.osm && TP.osm.search) {
-      try { (await TP.osm.search(q)).slice(0, 15).forEach(p => searchItems.push({ label: TP.osm.displayName ? TP.osm.displayName(p) : (p.name || TP.t('kind.' + p.kind)), sub: TP.t('kind.' + p.kind), ll: L.latLng(p.lat, p.lng), zoom: 15, osm: p })); } catch { }
+      try { (await TP.osm.search(q, { near: map.getCenter() })).slice(0, 15).forEach(p => searchItems.push({ label: TP.osm.displayName ? TP.osm.displayName(p) : (p.name || TP.t('kind.' + p.kind)), sub: TP.t('kind.' + p.kind), ll: L.latLng(p.lat, p.lng), zoom: 15, osm: p })); } catch { }
     }
     searchItems = searchItems.slice(0, 40);
     if (!online) searchItems.push({ label: TP.net.isOnline() ? '🌐 ' + TP.t('search.online') : TP.t('search.offline'), sub: 'OpenStreetMap Nominatim', online: true });

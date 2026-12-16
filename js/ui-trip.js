@@ -410,7 +410,7 @@
       <div class="row"><input type="text" class="grow" id="tripName" value="${esc(t.name)}" style="font-weight:700;font-size:15px"></div>
       <div class="grid2" style="margin-top:8px">
         <label class="fld">${TP.t('trip.departure')}<input type="datetime-local" id="tripDep" value="${esc(t.departure)}"></label>
-        <label class="fld">${TP.t('trip.speed')}<input type="number" id="tripSpeed" min="0.5" max="40" step="0.5" value="${t.speed}"></label>
+        <label class="fld" title="${esc(TP.t(S.settings.currentEta !== false ? 'trip.speedStwHint' : 'trip.speedHint'))}">${TP.t(S.settings.currentEta !== false ? 'trip.speedStw' : 'trip.speed')}<input type="number" id="tripSpeed" min="0.5" max="40" step="0.5" value="${t.speed}"></label>
         <label class="fld">${TP.t('trip.dayStart')}<input type="time" id="tripDay" value="${esc(t.dayStart)}"></label>
         <label class="fld">&nbsp;<button class="btn ${S.mode === 'route' ? 'primary' : ''}" data-a="route">${S.mode === 'route' ? '✓ ' + TP.t('trip.routeActive') : '✎ ' + TP.t('trip.routeMode')}</button></label>
       </div>
@@ -722,7 +722,8 @@ ${rtepts}
       'hzui.tideWait': 'genug Wasser erst ab {t} (Wartezeit {w}, in der Zeit berücksichtigt)', 'hzui.tideNever': 'auch mit Gezeit in den nächsten 12 h zu flach (max. ≈ {d} m)',
       'trip.none': 'Noch kein Törn ausgewählt.', 'trip.create': 'Neuen Törn anlegen', 'trip.new': 'Neuer Törn',
       'trip.emptyHint': 'Aktiviere <b>Route planen</b> (Stecknadel rechts) und klicke in die Karte. Ein Klick auf einen Hafen oder Ankerplatz übernimmt ihn als Etappenziel. Führt eine Strecke über Land, wird eine Umfahrung vorgeschlagen.',
-      'trip.addMore': 'Setze einen weiteren Wegpunkt.', 'trip.day': 'Tag', 'trip.departure': 'Abfahrt', 'trip.speed': 'Ø Fahrt über Grund (kn)', 'trip.dayStart': 'Tägliche Abfahrt',
+      'trip.addMore': 'Setze einen weiteren Wegpunkt.', 'trip.day': 'Tag', 'trip.departure': 'Abfahrt', 'trip.speed': 'Ø Fahrt über Grund (kn)', 'trip.speedStw': 'Ø Fahrt durchs Wasser (kn)',
+      'trip.speedStwHint': 'Strömung aus der Vorhersage wird je Schlag eingerechnet (Einstellungen → Strömung in Fahrzeiten einrechnen).', 'trip.speedHint': 'Strömung bitte in dieser Geschwindigkeit berücksichtigen (Strömung in Fahrzeiten ist abgeschaltet).', 'trip.dayStart': 'Tägliche Abfahrt',
       'trip.routeMode': 'Route planen', 'trip.routeActive': 'Route planen aktiv', 'trip.nmTotal': 'Seemeilen', 'trip.daysStages': 'Tage · {n} Etappen', 'trip.hoursUnderway': 'Std. unterwegs',
       'trip.fit': 'Auf Route zoomen', 'trip.reverse': 'Umkehren', 'trip.print': 'Drucken', 'trip.clear': 'Route leeren', 'trip.clearQ': 'Alle Wegpunkte dieses Törns entfernen?',
       'trip.notes': 'Notizen zum Törn', 'trip.notesPh': 'Crew, Charter, Proviant, Wetter …', 'trip.dep': 'ab', 'trip.arr': 'an',
@@ -767,7 +768,8 @@ ${rtepts}
       'hzui.tideWait': 'enough water only from {t} (wait {w}, included in times)', 'hzui.tideNever': 'too shallow even with tide in the next 12 h (max. ≈ {d} m)',
       'trip.none': 'No trip selected yet.', 'trip.create': 'Create new trip', 'trip.new': 'New trip',
       'trip.emptyHint': 'Turn on <b>Plan route</b> (pin on the right) and click the map. Clicking a harbour or anchorage adds it as a stop. If a leg crosses land, a route around it is suggested.',
-      'trip.addMore': 'Add another waypoint.', 'trip.day': 'Day', 'trip.departure': 'Departure', 'trip.speed': 'Avg. speed over ground (kn)', 'trip.dayStart': 'Daily departure',
+      'trip.addMore': 'Add another waypoint.', 'trip.day': 'Day', 'trip.departure': 'Departure', 'trip.speed': 'Avg. speed over ground (kn)', 'trip.speedStw': 'Avg. speed through water (kn)',
+      'trip.speedStwHint': 'The forecast current is added per leg (Settings → Include currents in passage times).', 'trip.speedHint': 'Please allow for current in this speed (currents in passage times are switched off).', 'trip.dayStart': 'Daily departure',
       'trip.routeMode': 'Plan route', 'trip.routeActive': 'Route planning on', 'trip.nmTotal': 'nautical miles', 'trip.daysStages': 'days · {n} stages', 'trip.hoursUnderway': 'hours underway',
       'trip.fit': 'Zoom to route', 'trip.reverse': 'Reverse', 'trip.print': 'Print', 'trip.clear': 'Clear route', 'trip.clearQ': 'Remove all waypoints of this trip?',
       'trip.notes': 'Trip notes', 'trip.notesPh': 'Crew, charter, provisions, weather …', 'trip.dep': 'dep', 'trip.arr': 'arr',

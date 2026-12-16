@@ -75,7 +75,14 @@
     return { never: true, avail: a0, max };
   };
   A._tide = { cache: tideCache, levelAt };
-  const tideNotes = t => { const m = {}; try { St.computeTrip(t).legs.forEach(l => (l && l.notes || []).forEach(n => { if (n.type === 'tide') m[n.id] = n; })); } catch { } return m; };
+  // einmal je Darstellung berechnen (hazardWarnings läuft je Etappe), danach verworfen
+  let tnMemo = null;
+  const tideNotes = t => {
+    if (tnMemo && tnMemo.t === t) return tnMemo.m;
+    const m = {}; try { St.computeTrip(t).legs.forEach(l => (l && l.notes || []).forEach(n => { if (n.type === 'tide') m[n.id] = n; })); } catch { }
+    tnMemo = { t, m }; queueMicrotask(() => { tnMemo = null; });
+    return m;
+  };
   const tideText = n => !n ? '' : n.ok ? TP.t('hzui.tideOk', { t: TP.util.fmtTime(n.arr), d: TP.util.fmtNum(n.avail, 1) })
     : n.waitMin ? TP.t('hzui.tideWait', { t: TP.util.fmtTime(n.from), w: TP.util.fmtDur(n.waitMin / 60) })
       : n.never ? TP.t('hzui.tideNever', { d: TP.util.fmtNum(n.max, 1) }) : '';
