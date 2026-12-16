@@ -310,7 +310,7 @@
     return /js\/osm\.js(\?.*)?$/.test(src) ? src.replace(/js\/osm\.js(\?.*)?$/, 'data/places/') : 'data/places/';
   })();
   const TYPES = { n: 'node', w: 'way', r: 'relation' };
-  const bundle = { tiles: new Map(), raw: new Map(), cells: new Map(), names: null };
+  const bundle = { tiles: new Map(), raw: new Map(), cells: new Map(), byTile: new Map(), names: null };
   const bundleMeta = () => { const m = window.TP_PLACES_META; return m && m.tiles && m.tile ? m : null; };
   // Kachel-Dateien rufen diese Funktion beim Laden auf
   window.TP_PLACES_TILE = (tk, recs) => { bundle.raw.set(tk, recs); };
@@ -330,10 +330,11 @@
       if (!m.tiles[tk]) return !!m.complete;   // vollständiger Weltbestand: fehlende Kachel = keine Orte
       try { await loadScript(`${BASE}p_${tk}.js`); } catch (e) { console.warn('osm bundle', e); return false; }
       const recs = bundle.raw.get(tk) || []; bundle.raw.delete(tk);
+      const own = []; bundle.byTile.set(tk, own);
       for (const r of recs) {
         const p = fromElement({ type: TYPES[r[0][0]], id: r[0].slice(1), lat: r[1], lon: r[2], tags: r[3] || {} });
         if (!p) continue;
-        const k = cellKey(p.lat, p.lng); (bundle.cells.get(k) || bundle.cells.set(k, []).get(k)).push(p);
+        const k = cellKey(p.lat, p.lng); (bundle.cells.get(k) || bundle.cells.set(k, []).get(k)).push(p); own.push(p);
       }
       return true;
     })();
@@ -347,12 +348,19 @@
     return { ts: Date.parse(m.date) || 0, data: bundle.cells.get(key) || [], bundle: true };
   }
   /** Kacheln, deren Namen den Suchbegriff enthalten (Namensindex names.js) */
-  async function bundleSearchTiles(q) {
+  /** near {lat,lng}: passende Kacheln nach Entfernung der Kachelmitte sortiert, sonst nach Zahl passender Namen */
+  async function bundleSearchTiles(q, near) {
     const m = bundleMeta(); if (!m) return [];
     if (!bundle.names) bundle.names = loadScript(BASE + 'names.js').then(() => window.TP_PLACES_NAMES || {}, () => ({}));
     const idx = await bundle.names; const out = [];
-    for (const tk in idx) if (norm(idx[tk]).includes(q)) out.push(tk);
-    return out;
+    const T = m.tile;
+    for (const tk in idx) {
+      const names = norm(idx[tk]); if (!names.includes(q)) continue;
+      const [la, lo] = tk.split('_').map(Number);
+      const d = near ? TP.nav.rhumb(near, { lat: la + T / 2, lng: lo + T / 2 }).dist : -names.split(q).length;
+      out.push([tk, d]);
+    }
+    return out.sort((a, b) => a[1] - b[1]).map(x => x[0]);
   }
   function bundleInfo() { const m = bundleMeta(); return m ? { date: m.date, count: m.count, tiles: Object.keys(m.tiles).length, complete: !!m.complete } : null; }
 
@@ -880,22 +888,25 @@
     return { cells: Object.keys(r.entries).length, places: places.length, errors: r.errors.length };
   }
   /** Offline-Suche nach Namen in allen gespeicherten Zellen */
-  async function search(query, { limit = 50 } = {}) {
+  /** near {lat,lng} (z. B. Kartenmitte): nahe Treffer zuerst, mitgelieferte Kacheln in der Nähe bevorzugt */
+  async function search(query, { limit = 50, near = null } = {}) {
     const q = norm(query); if (!q) return [];
     let all = []; try { all = await TP.db.getAll('osm', 'cell:'); } catch { }
     const raw = []; all.forEach(e => e && e.data && raw.push(...e.data));
     // mitgelieferter Bestand: nur Kacheln laden, deren Namensindex passt
     const m = bundleMeta();
     if (m) {
-      for (const tk of (await bundleSearchTiles(q)).slice(0, 12)) await loadTile(tk, m);
-      bundle.cells.forEach(list => raw.push(...list));
+      // nur die passenden Kacheln durchsuchen (nicht alles, was beim Kartenansehen geladen wurde)
+      for (const tk of (await bundleSearchTiles(q, near)).slice(0, 12)) { await loadTile(tk, m); const own = bundle.byTile.get(tk); if (own) raw.push(...own); }
     }
     const hit = p => [p.name, p.tags && p.tags.lock_name, p.tags && p.tags['name:en'], p.tags && p.tags['name:de'], p.waterwayName].some(n => n && norm(n).includes(q));
     // Schleusen: Treffer plus nahe Tore/Kammern (für die Gruppierung), nicht alle geladenen Schleusen
     const hits = raw.filter(hit), hitLocks = hits.filter(p => p.kind === 'lock');
-    const near = hitLocks.length ? raw.filter(p => p.kind === 'lock' && !hit(p) && hitLocks.some(h => Math.abs(h.lat - p.lat) < 0.02 && Math.abs(h.lng - p.lng) < 0.03)) : [];
-    return groupPlaces(hits.concat(near)).filter(hit)
-      .sort((a, b) => (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1) || prio(b) - prio(a)).slice(0, limit);
+    const nearLocks = hitLocks.length ? raw.filter(p => p.kind === 'lock' && !hit(p) && hitLocks.some(h => Math.abs(h.lat - p.lat) < 0.02 && Math.abs(h.lng - p.lng) < 0.03)) : [];
+    return groupPlaces(hits.concat(nearLocks)).filter(hit)
+      .map(p => [p, near ? TP.nav.rhumb(near, p).dist : 0])
+      .sort(([a, da], [b, db]) => (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1) || prio(b) - prio(a) || da - db)
+      .slice(0, limit).map(x => x[0]);
   }
   async function stats() {
     const c = p => TP.db.countPrefix('osm', p).catch(() => 0);

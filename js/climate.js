@@ -14,7 +14,8 @@
   const C = TP.climate = {};
   const MS2KN = 1.943844;
   const MAX_NM = C.MAX_NM = 6000;
-  C.VAR_WIND = 0.6;   // Anteil der mittleren Windstärke, der bei unbeständigem Wind angesetzt wird
+  C.VAR_WIND = 0.6;
+  C.MAX_CURRENT = 4;   // mitlaufender Strom wird in der Suche höchstens so stark angesetzt (kn) – hält die A*-Heuristik zulässig   // Anteil der mittleren Windstärke, der bei unbeständigem Wind angesetzt wird
   const BASE = (() => {
     const cs = document.currentScript, src = cs && cs.src || '';
     return /js\/climate\.js(\?.*)?$/.test(src) ? src.replace(/js\/climate\.js(\?.*)?$/, 'data/climate/') : 'data/climate/';
@@ -157,6 +158,7 @@
     if (!(await C.load())) return fail('no-data', 'clim.noData');
     const useCur = opts.currents !== false && (opts.current || await C.loadCurrents());
     const windFn = opts.wind || C.windAt, curFn = useCur ? (opts.current || C.currentAt) : null;
+    const curMax = +opts.maxCurrent > 0 ? +opts.maxCurrent : C.MAX_CURRENT;
     const timeBin = opts.timeBin || (ms => Math.round(monthPos(ms) * 2) + 2);   // Standard: halbmonatlich
     const speed = +opts.speed > 0 ? +opts.speed : 6, tackAngle = +opts.tackAngle || 45, start = opts.start ? new Date(opts.start) : new Date();
     const signal = opts.signal;
@@ -199,7 +201,7 @@
     const clr = 3 * 2;
     const coast = i => { const d = dist[i]; return d >= clr ? 1 : 1 + 0.5 * (clr - d) / clr; };
     const gx = ei % W, gy = (ei / W) | 0;
-    const vmax = speed * 1.05 + (curFn ? 2.5 : 0);   // zulässige Heuristik auch mit Strom
+    const vmax = speed * 1.05 + (curFn ? curMax : 0);   // zulässig: Polarfaktor ≤ 1,05, mitlaufender Strom in der Suche ≤ curMax
     const h = i => { const x = i % W, y = (i / W) | 0; const dx = x - gx, dy = y - gy; return Math.hypot(dx, dy) * Math.min(rowNm[y], rowNm[gy]) / vmax; };
     const g = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
     // Binärheap
@@ -227,7 +229,7 @@
         if (d.len > 1 && !X.los(G, [cx + 0.5, cy + 0.5], [nx + 0.5, ny + 0.5], 0)) continue;
         const nm = d.len * (rowNm[cy] + rowNm[ny]) / 2;
         const f = Math.max(0.05, speedOn(d.brg, w, tackAngle));
-        const sog = Math.max(speed * 0.1, speed * f + alongOf(cc, d.brg));
+        const sog = Math.max(speed * 0.1, speed * f + Math.min(curMax, alongOf(cc, d.brg)));
         const ng = gc + nm / sog * coast(ni);
         if (ng < g[ni]) { g[ni] = ng; par[ni] = cur; push(ni, ng + h(ni)); }
       }
