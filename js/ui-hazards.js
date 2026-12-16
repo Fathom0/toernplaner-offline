@@ -75,12 +75,9 @@
     return { never: true, avail: a0, max };
   };
   A._tide = { cache: tideCache, levelAt };
-  // einmal je Darstellung berechnen (hazardWarnings läuft je Etappe), danach verworfen
-  let tnMemo = null;
-  const tideNotes = t => {
-    if (tnMemo && tnMemo.t === t) return tnMemo.m;
-    const m = {}; try { St.computeTrip(t).legs.forEach(l => (l && l.notes || []).forEach(n => { if (n.type === 'tide') m[n.id] = n; })); } catch { }
-    tnMemo = { t, m }; queueMicrotask(() => { tnMemo = null; });
+  /** Gezeiten-Notizen des Törns nach Issue-ID; c = bereits berechneter Törn (St.computeTrip), sonst wird neu berechnet */
+  const tideNotes = (t, c) => {
+    const m = {}; try { (c || St.computeTrip(t)).legs.forEach(l => (l && l.notes || []).forEach(n => { if (n.type === 'tide') m[n.id] = n; })); } catch { }
     return m;
   };
   const tideText = n => !n ? '' : n.ok ? TP.t('hzui.tideOk', { t: TP.util.fmtTime(n.arr), d: TP.util.fmtNum(n.avail, 1) })
@@ -92,8 +89,9 @@
     return (r.issues || []).filter(x => x.legIndex >= from && x.legIndex < to && x.type !== 'lock' && x.severity !== 'info');
   };
   /** Warnzeilen je Etappe (HTML) */
-  A.hazardWarnings = (t, from, to) => {
-    const list = issuesIn(t, from, to), tn = list.some(x => x.type === 'depth') ? tideNotes(t) : {};
+  /** c: berechneter Törn der laufenden Darstellung (spart die Neuberechnung je Etappe) */
+  A.hazardWarnings = (t, from, to, c) => {
+    const list = issuesIn(t, from, to), tn = list.some(x => x.type === 'depth') ? tideNotes(t, c) : {};
     const out = list.slice(0, 8).map(x => {
       const n = tn[x.id], cls = n && n.ok ? 'ok' : x.severity;
       return `<span class="hz-warn ${cls}" data-hz="${esc(x.id)}" title="${esc(x.text || '')}">${ICON[x.type] || '⚠'} ${esc(x.title)}${n ? ' – ' + esc(tideText(n)) : ''}</span>`;

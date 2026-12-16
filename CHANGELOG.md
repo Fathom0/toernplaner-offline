@@ -7,7 +7,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 
 ### Behoben
 - Strom wurde in den Fahrzeiten doppelt gerechnet, weil die Törn-Geschwindigkeit als „Fahrt über Grund“ beschriftet war. Mit eingeschalteter Strömung heißt das Feld jetzt „Ø Fahrt durchs Wasser“, ohne bleibt es „über Grund“.
-- Wetter-/Klimaroute: in starkem mitlaufendem Strom (z. B. Golfstrom über 2,5 kn) konnte die Suche den schnelleren Weg übersehen. Mitlaufender Strom zählt in der Suche jetzt bis 4 kn, die Fahrzeit danach mit vollem Strom.
+- Wetter-/Klimaroute: in starkem mitlaufendem Strom (z. B. Golfstrom über 2,5 kn) konnte die Suche den schnelleren Weg übersehen. Mitlaufender Strom zählt in der Suche jetzt bis 4 kn, die Fahrzeit danach mit vollem Strom. Außerdem schätzt die Suche die Restzeit über den Großkreisabstand, sodass Wege, die polwärts ausholen, nicht mehr verworfen werden.
 - Offline-Suche im mitgelieferten Bestand: passende Kacheln in der Nähe der Kartenmitte zuerst, nahe Treffer weiter oben; durchsucht werden nur die passenden Kacheln statt allem bisher Geladenen.
 - Gezeitenhinweise berechnen den Törn nur noch einmal je Darstellung statt einmal je Etappe.
 - Orte-Workflow startet bei Pushes auf `main` nicht mehr (dort nur monatlich oder von Hand).
