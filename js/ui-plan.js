@@ -50,7 +50,8 @@
     }).join('');
     el.innerHTML = `
       <h3>${TP.t('boat.title')}</h3>
-      <label class="fld">${TP.t('boat.name')}<input type="text" data-boat="name" value="${esc(b.name)}" placeholder="${TP.t('boat.namePh')}"></label>
+      <label class="fld" title="${esc(TP.t('boat.typeHint'))}">${TP.t('boat.name')}<input type="text" data-boat="name" value="${esc(b.name)}" placeholder="${TP.t('boat.namePh')}" ${TP.boats ? 'list="boatTypes" autocomplete="off"' : ''}></label>
+      ${TP.boats ? `<datalist id="boatTypes">${TP.boats.list().map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>` : ''}
       <div class="grid2">${boatFld('length', 0.1, 'm')}${boatFld('beam', 0.1, 'm')}${boatFld('draft', 0.1, 'm')}${boatFld('airDraft', 0.5, 'm')}${boatFld('depthMargin', 0.1, 'm')}${boatFld('tackAngle', 1, '°')}${boatFld('coastNm', 0.1, TP.t('unit.nm'))}</div>
       <p class="small muted">${TP.t('boat.hint')}</p>
       <h3 style="margin-top:18px">${TP.t('crew.title')}</h3>
@@ -85,7 +86,13 @@
     const t = St.active(); if (!t) return;
     const f = e.target.dataset.f;
     const bk = e.target.dataset.boat, wk = e.target.dataset.watch;
-    if (bk) { t.boat = { ...St.newBoat(), ...(t.boat || {}) }; t.boat[bk] = bk === 'name' ? e.target.value : Math.max(0, +e.target.value || 0); A.changed(); TP.emit('boat', t); return; }
+    if (bk) {
+      t.boat = { ...St.newBoat(), ...(t.boat || {}) }; t.boat[bk] = bk === 'name' ? e.target.value : Math.max(0, +e.target.value || 0);
+      // bekannter Bootstyp: Maße, Masthöhe und Wendewinkel als Richtwerte übernehmen
+      const type = bk === 'name' && TP.boats && TP.boats.match(e.target.value);
+      if (type) { t.boat = TP.boats.apply(t.boat, type); TP.util.toast(TP.t('boat.typeApplied', { name: type.name })); }
+      A.changed(); TP.emit('boat', t); return;
+    }
     if (wk) { t.watch = { ...St.newWatch(), ...(t.watch || {}) }; t.watch[wk] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'time' ? e.target.value : Math.max(0.5, +e.target.value || 1); A.changed(); return; }
     if (f === 'mname') { const m = t.members.find(z => z.id === e.target.closest('[data-mid]').dataset.mid); m.name = e.target.value.trim(); A.changed(); return; }
     if (e.target.id === 'crew') t.crew = Math.max(1, +e.target.value || 1);
@@ -98,6 +105,10 @@
       cl.items.find(i => i.id === e.target.closest('.cl-item').dataset.item).done = e.target.checked;
     } else return;
     A.changed();
+  });
+  // Auswahl aus der Typenliste sofort übernehmen (sonst erst beim Verlassen des Feldes)
+  el.addEventListener('input', e => {
+    if (e.target.dataset.boat === 'name' && (!e.inputType || e.inputType === 'insertReplacementText') && TP.boats && TP.boats.match(e.target.value)) e.target.dispatchEvent(new Event('change', { bubbles: true }));
   });
   el.addEventListener('submit', e => {
     e.preventDefault(); const t = St.active(), f = e.target;
@@ -150,6 +161,11 @@
       'boat.title': 'Boot', 'boat.name': 'Name/Typ', 'boat.namePh': 'z. B. Bavaria 41', 'boat.length': 'Länge', 'boat.beam': 'Breite', 'boat.draft': 'Tiefgang',
       'boat.airDraft': 'Masthöhe über Wasser', 'boat.depthMargin': 'Sicherheit unter dem Kiel', 'boat.tackAngle': 'Wendewinkel zum Wind', 'boat.coastNm': 'Wunschabstand zur Küste',
       'boat.hint': 'Werden für Brückenhöhen, Schleusen, Wassertiefe, Schiffbarkeit und Kreuzschläge genutzt. Leer = nicht prüfen.',
+      'boat.typeHint': 'Bootstyp aus der Liste wählen oder eintippen: Länge, Breite, Tiefgang, Masthöhe und Wendewinkel werden als Richtwerte ausgefüllt.',
+      'boat.typeApplied': 'Richtwerte für {name} übernommen – bitte mit den Bootspapieren abgleichen.',
+      'boatType.sail30': 'Segelyacht ~30 ft (9 m)', 'boatType.sail35': 'Segelyacht ~35 ft (11 m)', 'boatType.sail40': 'Segelyacht ~40 ft (12 m)',
+      'boatType.sail45': 'Segelyacht ~45 ft (14 m)', 'boatType.sail50': 'Segelyacht ~50 ft (15 m)', 'boatType.cat40': 'Katamaran ~40 ft (12 m)', 'boatType.cat45': 'Katamaran ~45 ft (14 m)',
+      'boatType.motorPlaning': 'Motorboot, Gleiter ~9 m', 'boatType.motorDisp': 'Motoryacht, Verdränger ~12 m', 'boatType.houseboat': 'Hausboot ~11 m',
       'crew.title': 'Crew', 'crew.add': 'Person', 'crew.namePh': 'Name', 'crew.fromList': 'Aus der Crew-Liste',
       'cash.title': 'Kassenbuch', 'cash.paidBy': 'Bezahlt von', 'cash.nobody': '– Kasse/offen –', 'cash.labelPh': 'Wofür?', 'cash.member': 'Person', 'cash.paid': 'bezahlt', 'cash.share': 'Anteil', 'cash.balance': 'Saldo',
       'cash.transfers': 'Ausgleich', 'cash.pays': '{from} zahlt {amount} an {to}', 'cash.even': 'Alles ausgeglichen.', 'cash.unassigned': '{amount} ohne Zahler (nicht im Ausgleich).',
@@ -166,6 +182,11 @@
       'boat.title': 'Boat', 'boat.name': 'Name/type', 'boat.namePh': 'e.g. Bavaria 41', 'boat.length': 'Length', 'boat.beam': 'Beam', 'boat.draft': 'Draft',
       'boat.airDraft': 'Air draft (mast height)', 'boat.depthMargin': 'Under-keel clearance', 'boat.tackAngle': 'Tacking angle to wind', 'boat.coastNm': 'Preferred distance off the coast',
       'boat.hint': 'Used for bridge clearances, locks, water depth, navigability and tacking. Empty = don’t check.',
+      'boat.typeHint': 'Pick or type a boat type: length, beam, draft, air draft and tacking angle are filled in as typical values.',
+      'boat.typeApplied': 'Typical values for {name} applied – please check against the boat’s papers.',
+      'boatType.sail30': 'Sailing yacht ~30 ft (9 m)', 'boatType.sail35': 'Sailing yacht ~35 ft (11 m)', 'boatType.sail40': 'Sailing yacht ~40 ft (12 m)',
+      'boatType.sail45': 'Sailing yacht ~45 ft (14 m)', 'boatType.sail50': 'Sailing yacht ~50 ft (15 m)', 'boatType.cat40': 'Catamaran ~40 ft (12 m)', 'boatType.cat45': 'Catamaran ~45 ft (14 m)',
+      'boatType.motorPlaning': 'Motorboat, planing ~9 m', 'boatType.motorDisp': 'Motor yacht, displacement ~12 m', 'boatType.houseboat': 'Houseboat ~11 m',
       'crew.title': 'Crew', 'crew.add': 'Person', 'crew.namePh': 'Name', 'crew.fromList': 'From the crew list',
       'cash.title': 'Cash book', 'cash.paidBy': 'Paid by', 'cash.nobody': '– kitty/open –', 'cash.labelPh': 'What for?', 'cash.member': 'Person', 'cash.paid': 'paid', 'cash.share': 'share', 'cash.balance': 'balance',
       'cash.transfers': 'Settle up', 'cash.pays': '{from} pays {amount} to {to}', 'cash.even': 'All settled.', 'cash.unassigned': '{amount} without payer (not settled).',
