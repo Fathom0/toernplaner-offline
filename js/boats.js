@@ -49,6 +49,13 @@
     ['Lagoon 40', 11.74, 6.76, 1.35, 20.4, CAT, []],
     ['Lagoon 42', 12.80, 7.70, 1.25, 21.6, CAT, []],
     ['Lagoon 46', 13.97, 7.96, 1.35, 23.5, CAT, []],
+    // Ovni (Alubat, Aluminium mit Hubkiel/Schwert): Tiefgang mit Schwert unten – aufgeholt deutlich weniger (ca. 0,7–1 m)
+    ['Ovni 365', 11.40, 3.89, 2.20, 17.0, SAIL, ['Alubat Ovni 365']],
+    ['Ovni 370', 11.80, 4.00, 2.30, 17.5, SAIL, ['Alubat Ovni 370']],
+    ['Ovni 395', 12.40, 4.07, 2.50, 18.3, SAIL, ['Alubat Ovni 395']],
+    ['Ovni 400', 12.80, 4.13, 2.55, 18.8, SAIL, ['Alubat Ovni 400']],
+    ['Ovni 430', 13.40, 4.20, 2.70, 19.8, SAIL, ['Alubat Ovni 430']],
+    ['Ovni 450', 14.40, 4.40, 2.85, 21.0, SAIL, ['Alubat Ovni 450']],
     ['Lagoon 380', 11.55, 6.53, 1.15, 18.5, CAT, []],
     ['Lagoon 450', 13.96, 7.84, 1.30, 23.0, CAT, []],
     ['Lagoon 50', 14.75, 8.06, 1.45, 25.0, CAT, []],
