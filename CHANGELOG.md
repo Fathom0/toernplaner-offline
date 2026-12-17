@@ -6,7 +6,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Ve
 ## [Unreleased]
 
 ### Hinzugefügt
-- Bootstypen im Planungstab: Im Feld „Name/Typ“ einen Typ aus der Liste wählen oder eintippen (z. B. „Bavaria 41“, „Lagoon 42“, „Katamaran ~45 ft“), dann werden Länge, Breite, Tiefgang, Masthöhe und Wendewinkel als Richtwerte ausgefüllt. 30 gängige Charter-Modelle und 10 allgemeine Typen, offline; Sicherheit unter dem Kiel und Küstenabstand bleiben unverändert.
+- Bootstypen im Planungstab: Im Feld „Name/Typ“ einen Typ aus der Liste wählen oder eintippen (z. B. „Bavaria 41“, „Lagoon 42“, „Katamaran ~45 ft“), dann werden Länge, Breite, Tiefgang, Masthöhe und Wendewinkel als Richtwerte ausgefüllt. 58 gängige Charter- und Fahrtenmodelle und 16 allgemeine Typen (vom Jollenkreuzer bis zur Penichette), offline; Sicherheit unter dem Kiel und Küstenabstand bleiben unverändert.
 
 ### Behoben
 - Strom wurde in den Fahrzeiten doppelt gerechnet, weil die Törn-Geschwindigkeit als „Fahrt über Grund“ beschriftet war. Mit eingeschalteter Strömung heißt das Feld jetzt „Ø Fahrt durchs Wasser“, ohne bleibt es „über Grund“.
