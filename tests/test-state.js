@@ -90,9 +90,11 @@
     TEST.eq(b.match(''), null);
     const boat = { ...TP.state.newBoat(), name: 'Lagoon 42', depthMargin: 1.5, coastNm: 1 };
     const out = b.apply(boat, b.match('Lagoon 42'));
-    TEST.close(out.beam, 7.7, 1e-9); TEST.eq(out.tackAngle, 50); TEST.eq(out.depthMargin, 1.5, 'Sicherheit bleibt'); TEST.eq(out.coastNm, 1); TEST.eq(out.name, 'Lagoon 42');
+    TEST.close(out.beam, 7.68, 1e-9); TEST.eq(b.match('Lagoon 42').est.length, 0, 'Herstellerwerte'); TEST.eq(out.tackAngle, 50); TEST.eq(out.depthMargin, 1.5, 'Sicherheit bleibt'); TEST.eq(out.coastNm, 1); TEST.eq(out.name, 'Lagoon 42');
     const motor = b.list().find(x => x.tackAngle == null);
     TEST.ok(motor, 'Motorboot-Typ vorhanden'); TEST.eq(b.apply({ tackAngle: 40 }, motor).tackAngle, 40, 'Motorboot lässt Wendewinkel');
+    TEST.ok(b.match('Sun Odyssey 349').est.includes('airDraft'), 'Masthöhe nicht vom Hersteller → markiert');
+    TEST.ok(b.list().every(x => x.est.every(f => ['length', 'beam', 'draft', 'airDraft'].includes(f))), 'est nur bekannte Felder');
     b.list().forEach(x => TEST.ok(x.length > x.beam && x.draft > 0 && x.airDraft > 0, 'plausibel: ' + x.name));
   });
 })();

@@ -90,7 +90,11 @@
       t.boat = { ...St.newBoat(), ...(t.boat || {}) }; t.boat[bk] = bk === 'name' ? e.target.value : Math.max(0, +e.target.value || 0);
       // bekannter Bootstyp: Maße, Masthöhe und Wendewinkel als Richtwerte übernehmen
       const type = bk === 'name' && TP.boats && TP.boats.match(e.target.value);
-      if (type) { t.boat = TP.boats.apply(t.boat, type); TP.util.toast(TP.t('boat.typeApplied', { name: type.name })); }
+      if (type) {
+        t.boat = TP.boats.apply(t.boat, type);
+        const est = type.est.length ? ' ' + TP.t('boat.typeEst', { fields: type.est.map(f => TP.t('boat.' + f)).join(', ') }) : '';
+        TP.util.toast(TP.t('boat.typeApplied', { name: type.name }) + est);
+      }
       A.changed(); TP.emit('boat', t); return;
     }
     if (wk) { t.watch = { ...St.newWatch(), ...(t.watch || {}) }; t.watch[wk] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'time' ? e.target.value : Math.max(0.5, +e.target.value || 1); A.changed(); return; }
@@ -162,7 +166,7 @@
       'boat.airDraft': 'Masthöhe über Wasser', 'boat.depthMargin': 'Sicherheit unter dem Kiel', 'boat.tackAngle': 'Wendewinkel zum Wind', 'boat.coastNm': 'Wunschabstand zur Küste',
       'boat.hint': 'Werden für Brückenhöhen, Schleusen, Wassertiefe, Schiffbarkeit und Kreuzschläge genutzt. Leer = nicht prüfen.',
       'boat.typeHint': 'Bootstyp aus der Liste wählen oder eintippen: Länge, Breite, Tiefgang, Masthöhe und Wendewinkel werden als Richtwerte ausgefüllt.',
-      'boat.typeApplied': 'Richtwerte für {name} übernommen – bitte mit den Bootspapieren abgleichen.',
+      'boat.typeApplied': 'Richtwerte für {name} übernommen – bitte mit den Bootspapieren abgleichen.', 'boat.typeEst': 'Nicht vom Hersteller bestätigt: {fields}.',
       'boatType.sail30': 'Segelyacht ~30 ft (9 m)', 'boatType.sail35': 'Segelyacht ~35 ft (11 m)', 'boatType.sail40': 'Segelyacht ~40 ft (12 m)',
       'boatType.sail45': 'Segelyacht ~45 ft (14 m)', 'boatType.sail50': 'Segelyacht ~50 ft (15 m)', 'boatType.cat40': 'Katamaran ~40 ft (12 m)', 'boatType.cat45': 'Katamaran ~45 ft (14 m)',
       'boatType.dinghyCruiser': 'Jollenkreuzer ~7 m (Schwert unten)', 'boatType.sail25': 'Segelyacht ~25 ft (8 m)', 'boatType.cat50': 'Katamaran ~50 ft (15 m)',
@@ -185,7 +189,7 @@
       'boat.airDraft': 'Air draft (mast height)', 'boat.depthMargin': 'Under-keel clearance', 'boat.tackAngle': 'Tacking angle to wind', 'boat.coastNm': 'Preferred distance off the coast',
       'boat.hint': 'Used for bridge clearances, locks, water depth, navigability and tacking. Empty = don’t check.',
       'boat.typeHint': 'Pick or type a boat type: length, beam, draft, air draft and tacking angle are filled in as typical values.',
-      'boat.typeApplied': 'Typical values for {name} applied – please check against the boat’s papers.',
+      'boat.typeApplied': 'Typical values for {name} applied – please check against the boat’s papers.', 'boat.typeEst': 'Not confirmed by the builder: {fields}.',
       'boatType.sail30': 'Sailing yacht ~30 ft (9 m)', 'boatType.sail35': 'Sailing yacht ~35 ft (11 m)', 'boatType.sail40': 'Sailing yacht ~40 ft (12 m)',
       'boatType.sail45': 'Sailing yacht ~45 ft (14 m)', 'boatType.sail50': 'Sailing yacht ~50 ft (15 m)', 'boatType.cat40': 'Catamaran ~40 ft (12 m)', 'boatType.cat45': 'Catamaran ~45 ft (14 m)',
       'boatType.dinghyCruiser': 'Dinghy cruiser ~7 m (centreboard down)', 'boatType.sail25': 'Sailing yacht ~25 ft (8 m)', 'boatType.cat50': 'Catamaran ~50 ft (15 m)',
