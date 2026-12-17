@@ -94,6 +94,8 @@
     const motor = b.list().find(x => x.tackAngle == null);
     TEST.ok(motor, 'Motorboot-Typ vorhanden'); TEST.eq(b.apply({ tackAngle: 40 }, motor).tackAngle, 40, 'Motorboot lässt Wendewinkel');
     TEST.ok(b.match('Sun Odyssey 349').est.includes('airDraft'), 'Masthöhe nicht vom Hersteller → markiert');
+    TEST.ok(b.list().filter(x => x.generic).length >= 10 && !b.match('Lagoon 42').generic, 'allgemeine Typen gekennzeichnet');
+    TEST.close(b.match('Ovni 430').draftUp, 0.98, 1e-9); TEST.eq(b.match('Lagoon 42').draftUp, null, 'Schwert-oben-Tiefgang nur bei Ovni');
     TEST.ok(b.list().every(x => x.est.every(f => ['length', 'beam', 'draft', 'airDraft'].includes(f))), 'est nur bekannte Felder');
     b.list().forEach(x => TEST.ok(x.length > x.beam && x.draft > 0 && x.airDraft > 0, 'plausibel: ' + x.name));
   });

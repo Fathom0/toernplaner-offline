@@ -87,13 +87,18 @@
     const f = e.target.dataset.f;
     const bk = e.target.dataset.boat, wk = e.target.dataset.watch;
     if (bk) {
-      t.boat = { ...St.newBoat(), ...(t.boat || {}) }; t.boat[bk] = bk === 'name' ? e.target.value : Math.max(0, +e.target.value || 0);
-      // bekannter Bootstyp: Maße, Masthöhe und Wendewinkel als Richtwerte übernehmen
-      const type = bk === 'name' && TP.boats && TP.boats.match(e.target.value);
-      if (type) {
+      t.boat = { ...St.newBoat(), ...(t.boat || {}) };
+      const prevName = t.boat.name;
+      t.boat[bk] = bk === 'name' ? e.target.value : Math.max(0, +e.target.value || 0);
+      // bekannter Bootstyp: Maße, Masthöhe und Wendewinkel als Richtwerte übernehmen – nur wenn sich der Typ ändert,
+      // damit eine Namenskorrektur („bavaria 41“ → „Bavaria 41“) keine von Hand angepassten Werte überschreibt
+      const type = bk === 'name' && TP.boats && TP.boats.match(e.target.value), prev = type && TP.boats.match(prevName);
+      if (type && (!prev || prev.name !== type.name)) {
         t.boat = TP.boats.apply(t.boat, type);
-        const est = type.est.length ? ' ' + TP.t('boat.typeEst', { fields: type.est.map(f => TP.t('boat.' + f)).join(', ') }) : '';
-        TP.util.toast(TP.t('boat.typeApplied', { name: type.name }) + est);
+        const notes = [TP.t(type.generic ? 'boat.typeGeneric' : 'boat.typeApplied', { name: type.name })];
+        if (type.est.length) notes.push(TP.t('boat.typeEst', { fields: type.est.map(f => TP.t('boat.' + f)).join(', ') }));
+        if (type.draftUp) notes.push(TP.t('boat.typeDraftUp', { d: fmtNum(type.draftUp, 2) }));
+        TP.util.toast(notes.join(' '));
       }
       A.changed(); TP.emit('boat', t); return;
     }
@@ -167,6 +172,8 @@
       'boat.hint': 'Werden für Brückenhöhen, Schleusen, Wassertiefe, Schiffbarkeit und Kreuzschläge genutzt. Leer = nicht prüfen.',
       'boat.typeHint': 'Bootstyp aus der Liste wählen oder eintippen: Länge, Breite, Tiefgang, Masthöhe und Wendewinkel werden als Richtwerte ausgefüllt.',
       'boat.typeApplied': 'Richtwerte für {name} übernommen – bitte mit den Bootspapieren abgleichen.', 'boat.typeEst': 'Nicht vom Hersteller bestätigt: {fields}.',
+      'boat.typeGeneric': 'Typische Werte für „{name}“ übernommen (kein bestimmtes Modell) – bitte an dein Boot anpassen.',
+      'boat.typeDraftUp': 'Mit aufgeholtem Schwert nur ca. {d} m – für flache Reviere den Tiefgang von Hand eintragen.',
       'boatType.sail30': 'Segelyacht ~30 ft (9 m)', 'boatType.sail35': 'Segelyacht ~35 ft (11 m)', 'boatType.sail40': 'Segelyacht ~40 ft (12 m)',
       'boatType.sail45': 'Segelyacht ~45 ft (14 m)', 'boatType.sail50': 'Segelyacht ~50 ft (15 m)', 'boatType.cat40': 'Katamaran ~40 ft (12 m)', 'boatType.cat45': 'Katamaran ~45 ft (14 m)',
       'boatType.dinghyCruiser': 'Jollenkreuzer ~7 m (Schwert unten)', 'boatType.sail25': 'Segelyacht ~25 ft (8 m)', 'boatType.cat50': 'Katamaran ~50 ft (15 m)',
@@ -190,6 +197,8 @@
       'boat.hint': 'Used for bridge clearances, locks, water depth, navigability and tacking. Empty = don’t check.',
       'boat.typeHint': 'Pick or type a boat type: length, beam, draft, air draft and tacking angle are filled in as typical values.',
       'boat.typeApplied': 'Typical values for {name} applied – please check against the boat’s papers.', 'boat.typeEst': 'Not confirmed by the builder: {fields}.',
+      'boat.typeGeneric': 'Typical values for “{name}” applied (not a specific model) – please adjust to your boat.',
+      'boat.typeDraftUp': 'With the board up only approx. {d} m – enter that draft by hand for shallow waters.',
       'boatType.sail30': 'Sailing yacht ~30 ft (9 m)', 'boatType.sail35': 'Sailing yacht ~35 ft (11 m)', 'boatType.sail40': 'Sailing yacht ~40 ft (12 m)',
       'boatType.sail45': 'Sailing yacht ~45 ft (14 m)', 'boatType.sail50': 'Sailing yacht ~50 ft (15 m)', 'boatType.cat40': 'Catamaran ~40 ft (12 m)', 'boatType.cat45': 'Catamaran ~45 ft (14 m)',
       'boatType.dinghyCruiser': 'Dinghy cruiser ~7 m (centreboard down)', 'boatType.sail25': 'Sailing yacht ~25 ft (8 m)', 'boatType.cat50': 'Catamaran ~50 ft (15 m)',

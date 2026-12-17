@@ -7,7 +7,7 @@
 'use strict';
 (function (TP) {
   const B = TP.boats = {};
-  // [Name, Länge, Breite, Tiefgang, Masthöhe, Wendewinkel, Aliasse, nicht vom Hersteller belegte Felder]
+  // [Name, Länge, Breite, Tiefgang, Masthöhe, Wendewinkel, Aliasse, nicht vom Hersteller belegte Felder, Tiefgang Schwert oben]
   const SAIL = 45, CAT = 50;
   const MODELS = [
     ['Bavaria Cruiser 33', 9.99, 3.42, 1.95, 14.90, SAIL, ['Bavaria 33'], []],
@@ -50,12 +50,12 @@
     ['Elan Impression 40.1', 11.99, 3.91, 1.80, 17.60, SAIL, ['Elan Impression 40'], []],
     ['Elan Impression 45.1', 13.51, 4.18, 1.90, 19.50, SAIL, ['Elan Impression 45'], []],
     // Ovni (Alubat, Aluminium mit Hubkiel/Schwert): Tiefgang mit Schwert unten – aufgeholt nur ca. 0,6–1,05 m
-    ['Ovni 365', 11.94, 3.92, 2.35, 17.00, SAIL, ['Alubat Ovni 365'], ['airDraft']],
-    ['Ovni 370', 11.95, 3.99, 3.08, 17.00, SAIL, ['Alubat Ovni 370'], []],
-    ['Ovni 395', 12.68, 4.10, 2.10, 18.30, SAIL, ['Alubat Ovni 395'], ['airDraft']],
-    ['Ovni 400', 12.90, 4.35, 2.88, 18.80, SAIL, ['Alubat Ovni 400'], ['airDraft']],
-    ['Ovni 430', 12.95, 4.36, 3.45, 18.50, SAIL, ['Alubat Ovni 430'], []],
-    ['Ovni 450', 13.98, 4.29, 2.90, 19.50, SAIL, ['Alubat Ovni 450'], ['length', 'airDraft']],
+    ['Ovni 365', 11.94, 3.92, 2.35, 17.00, SAIL, ['Alubat Ovni 365'], ['airDraft'], 0.77],
+    ['Ovni 370', 11.95, 3.99, 3.08, 17.00, SAIL, ['Alubat Ovni 370'], [], 0.92],
+    ['Ovni 395', 12.68, 4.10, 2.10, 18.30, SAIL, ['Alubat Ovni 395'], ['airDraft'], 0.58],
+    ['Ovni 400', 12.90, 4.35, 2.88, 18.80, SAIL, ['Alubat Ovni 400'], ['airDraft'], 0.98],
+    ['Ovni 430', 12.95, 4.36, 3.45, 18.50, SAIL, ['Alubat Ovni 430'], [], 0.98],
+    ['Ovni 450', 13.98, 4.29, 2.90, 19.50, SAIL, ['Alubat Ovni 450'], ['length', 'airDraft'], 1.05],
     ['Lagoon 380', 11.55, 6.53, 1.15, 17.30, CAT, [], []],
     ['Lagoon 40', 12.75, 6.76, 1.35, 18.86, CAT, [], []],
     ['Lagoon 42', 13.22, 7.68, 1.26, 20.65, CAT, [], []],
@@ -76,7 +76,7 @@
     ['Excess 12', 11.80, 6.73, 1.35, 18.27, CAT, [], []],
     ['Nautitech 40 Open', 11.98, 6.91, 1.35, 19.50, CAT, ['Nautitech 40'], ['airDraft']],
   ];
-  // allgemeine Typen (Name übersetzt, typische Werte, kein Hersteller); Wendewinkel null = unverändert lassen (Motorboote)
+  // allgemeine Typen (Name übersetzt, typische Werte ohne Hersteller → generic); Wendewinkel null = unverändert lassen (Motorboote)
   const GENERIC = [
     ['dinghyCruiser', 7.0, 2.3, 1.0, 9.5, SAIL], ['sail25', 7.6, 2.6, 1.4, 11.0, SAIL], ['sail30', 9.2, 3.2, 1.7, 13.5, SAIL], ['sail35', 10.7, 3.6, 1.9, 15.5, SAIL], ['sail40', 12.2, 4.0, 2.0, 18.0, SAIL],
     ['sail45', 13.7, 4.4, 2.15, 20.0, SAIL], ['sail50', 15.2, 4.7, 2.3, 22.5, SAIL],
@@ -85,10 +85,10 @@
     ['trawler', 13.0, 4.4, 1.3, 6.0, null], ['houseboat', 11.0, 3.8, 0.9, 3.0, null], ['penichette', 15.0, 5.0, 1.1, 3.5, null],
   ];
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
-  const mk = (name, r, aliases, est) => ({ name, length: r[1], beam: r[2], draft: r[3], airDraft: r[4], tackAngle: r[5], est: est || [], keys: [name, ...aliases].map(norm) });
+  const mk = (name, r, aliases, est, generic) => ({ name, length: r[1], beam: r[2], draft: r[3], airDraft: r[4], tackAngle: r[5], est: est || [], draftUp: r[8] || null, generic: !!generic, keys: [name, ...aliases].map(norm) });
 
   /** Alle Typen in der aktuellen Sprache: Modelle, danach allgemeine Typen */
-  B.list = () => MODELS.map(r => mk(r[0], r, r[6], r[7])).concat(GENERIC.map(r => mk(TP.t('boatType.' + r[0]), r, [], ['length', 'beam', 'draft', 'airDraft'])));
+  B.list = () => MODELS.map(r => mk(r[0], r, r[6], r[7])).concat(GENERIC.map(r => mk(TP.t('boatType.' + r[0]), r, [], [], true)));
   /** Typ zur Eingabe (Name oder Alias, Groß-/Kleinschreibung, Leer- und Satzzeichen egal) oder null */
   B.match = text => { const q = norm(text); return q ? B.list().find(b => b.keys.includes(q)) || null : null; };
   /** Bootsdaten mit den Werten des Typs (Name, Sicherheit unter dem Kiel und Küstenabstand bleiben) */
