@@ -14,8 +14,8 @@
   const C = TP.climate = {};
   const MS2KN = 1.943844;
   const MAX_NM = C.MAX_NM = 6000;
-  C.VAR_WIND = 0.6;
-  C.MAX_CURRENT = 4;   // mitlaufender Strom wird in der Suche höchstens so stark angesetzt (kn) – hält die A*-Heuristik zulässig   // Anteil der mittleren Windstärke, der bei unbeständigem Wind angesetzt wird
+  C.VAR_WIND = 0.6;    // Anteil der mittleren Windstärke, der bei unbeständigem Wind angesetzt wird
+  C.MAX_CURRENT = 4;   // mitlaufender Strom wird in der Suche höchstens so stark angesetzt (kn) – hält die A*-Heuristik zulässig
   const BASE = (() => {
     const cs = document.currentScript, src = cs && cs.src || '';
     return /js\/climate\.js(\?.*)?$/.test(src) ? src.replace(/js\/climate\.js(\?.*)?$/, 'data/climate/') : 'data/climate/';
@@ -202,7 +202,14 @@
     const coast = i => { const d = dist[i]; return d >= clr ? 1 : 1 + 0.5 * (clr - d) / clr; };
     const gx = ei % W, gy = (ei / W) | 0;
     const vmax = speed * 1.05 + (curFn ? curMax : 0);   // zulässig: Polarfaktor ≤ 1,05, mitlaufender Strom in der Suche ≤ curMax
-    const h = i => { const x = i % W, y = (i / W) | 0; const dx = x - gx, dy = y - gy; return Math.hypot(dx, dy) * Math.min(rowNm[y], rowNm[gy]) / vmax; };
+    // Großkreisabstand zum Ziel: kürzer als jeder Weg über das Raster, auch wenn der Weg polwärts ausholt
+    // (Zellen werden zu den Polen kleiner, die Zellengröße an Start/Ziel wäre dort zu groß angesetzt)
+    const RAD = Math.PI / 180, R_NM = 3440.065, gLat = rowLat[gy] * RAD, gLng = colLng[gx] * RAD, cosG = Math.cos(gLat);
+    const cosRow = rowLat.map(l => Math.cos(l * RAD));
+    const h = i => {
+      const x = i % W, y = (i / W) | 0, sLat = Math.sin((rowLat[y] * RAD - gLat) / 2), sLng = Math.sin((colLng[x] * RAD - gLng) / 2);
+      return 2 * R_NM * Math.asin(Math.min(1, Math.sqrt(sLat * sLat + cosRow[y] * cosG * sLng * sLng))) / vmax;
+    };
     const g = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
     // Binärheap
     let hi = new Int32Array(1 << 16), hk = new Float64Array(1 << 16), hn = 0;

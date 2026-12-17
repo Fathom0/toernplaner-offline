@@ -380,7 +380,7 @@
       if (Math.abs(curMin) >= 10) warns.push(`≋ ${TP.t(curMin > 0 ? 'cur.stageLoss' : 'cur.stageGain', { t: fmtDur(Math.abs(curMin) / 60) })}`);
       if (nBr) warns.push(`🌉 ${TP.t('hzui.bridgesStage', { n: nBr, t: fmtDur(brMin / 60) })}`);
       if (tideMin) warns.push(`〰 ${TP.t('hzui.tideStage', { t: fmtDur(tideMin / 60) })}`);
-      if (A.hazardWarnings) warns.push(...A.hazardWarnings(t, s.from, s.to));
+      if (A.hazardWarnings) warns.push(...A.hazardWarnings(t, s.from, s.to, c));
       for (let k = s.from; k < s.to; k++) if (A.landLegs.has(w[k].id + '>' + w[k + 1].id)) { warns.push(`⚠ ${TP.t('route.overLand')}`); break; }
       const sun = s.sun.end.sunset ? `☀ ${fmtTime(s.sun.start.sunrise)} – ${fmtTime(s.sun.end.sunset)}` : '';
       list += `<div class="stage-head" style="border-left:6px solid ${STAGE_COLORS[si % STAGE_COLORS.length]}"><span>${TP.t('trip.day')} ${si + 1} · ${fmtDate(s.etd)}</span>
